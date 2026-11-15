@@ -30,6 +30,7 @@ const CATS = [
 const CAT = Object.fromEntries(CATS.map(c => [c.id, c]));
 const catOf = id => CAT[id] || CAT.hogar;
 const CITIES = ['Caracas','Valencia','Maracaibo','Barquisimeto','Coro','Maracay','Puerto La Cruz','Mérida','Remoto'];
+const CITY_GEO = {'Caracas':[10.48,-66.90],'Valencia':[10.16,-68.00],'Maracaibo':[10.65,-71.64],'Barquisimeto':[10.07,-69.32],'Coro':[11.40,-69.67],'Maracay':[10.25,-67.60],'Puerto La Cruz':[10.21,-64.63],'Mérida':[8.59,-71.15]};
 const COLORS = ['#FF6B2C','#2F6BFF','#14A06B','#8B5CF6','#E5484D','#0EA5E9','#D97706','#DB2777'];
 
 /* ---------- estado ---------- */
@@ -85,6 +86,55 @@ function personOf(id) {
 }
 const stars = r => r == null ? '<span class="muted">Nuevo</span>' : `<span class="star">★</span> ${Number(r).toFixed(1)}`;
 const first = n => (n || '').split(' ')[0];
+
+/* ---------- cerca de ti ---------- */
+let savedNear = ''; try { savedNear = localStorage.getItem('chamba.near') || ''; } catch (e) {}
+const myCity = () => (D.me && D.me.city && D.me.city !== 'Remoto') ? D.me.city : savedNear;
+function nearestCity(lat, lon) {
+  let best = '', bd = Infinity;
+  for (const [c, [a, b]] of Object.entries(CITY_GEO)) { const d = (a - lat) ** 2 + ((b - lon) * Math.cos(lat * Math.PI / 180)) ** 2; if (d < bd) { bd = d; best = c; } }
+  return best;
+}
+function toggleNear() {
+  if (UI.near) { UI.near = false; UI.city = ''; return route(); }
+  const c = myCity();
+  if (c) { UI.near = true; UI.city = c; return route(); }
+  if (!navigator.geolocation) return toast('Elige tu ciudad en el filtro');
+  toast('Buscando tu ubicación…');
+  navigator.geolocation.getCurrentPosition(pos => {
+    savedNear = nearestCity(pos.coords.latitude, pos.coords.longitude);
+    try { localStorage.setItem('chamba.near', savedNear); } catch (e) {}
+    UI.near = true; UI.city = savedNear; toast(`📍 Te mostramos chambas en ${savedNear}`); route();
+  }, () => toast('No pudimos ver tu ubicación. Elige tu ciudad en el filtro'), {timeout: 9000, maximumAge: 6e5});
+}
+
+/* ---------- reputación ---------- */
+const LEVELS = [
+  {k:'nuevo', l:'Nuevo', e:'🌱', done:0, rating:0},
+  {k:'sube', l:'En ascenso', e:'📈', done:1, rating:0},
+  {k:'conf', l:'Confiable', e:'✅', done:3, rating:4},
+  {k:'dest', l:'Destacado', e:'🔥', done:6, rating:4.5},
+  {k:'top', l:'Top Chamba', e:'🏆', done:10, rating:4.7},
+];
+function levelOf(p) {
+  let i = 0;
+  LEVELS.forEach((L, k) => { if (p.done >= L.done && (L.rating === 0 || (p.rating ?? 0) >= L.rating)) i = k; });
+  return i;
+}
+const repBadge = p => { const i = levelOf(p), L = LEVELS[i]; return i ? `<span class="rep rep-${L.k}">${L.e} ${L.l}</span>` : ''; };
+function repCard(p, own) {
+  const i = levelOf(p), L = LEVELS[i], N = LEVELS[i + 1];
+  let next = '<p class="rep-next">¡Nivel máximo! De lo mejor de Chamba 🏆</p>', pct = 100;
+  if (N) {
+    const left = Math.max(0, N.done - p.done);
+    pct = Math.round(Math.min(1, p.done / N.done) * 100);
+    const needR = N.rating && (p.rating ?? 0) < N.rating ? `calificación de ${N.rating}★` : '';
+    const parts = [left ? `${left} chamba${left === 1 ? '' : 's'} hecha${left === 1 ? '' : 's'}` : '', needR].filter(Boolean).join(' y ');
+    next = `<p class="rep-next">${own ? 'Te falta' : 'Le falta'}${left > 1 && !needR ? 'n' : ''}: ${parts} para subir a <b>${N.e} ${N.l}</b></p>`;
+  }
+  return `<div class="card rep-card"><div class="row between"><div><span class="rep-k">Reputación</span><div class="rep-l">${L.e} ${L.l}</div></div><div class="rep-steps">${LEVELS.map((x, k) => `<span class="${k <= i ? 'on' : ''}" title="${x.l}">${x.e}</span>`).join('')}</div></div>
+    <div class="rep-bar"><i style="width:${pct}%"></i></div>${next}</div>`;
+}
 
 const ICON = {
   explorar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
@@ -166,7 +216,13 @@ const errMsg = e => {
 };
 
 /* ---------- vistas ---------- */
-const UI = {q:'', cat:'', city:'', sort:'recientes', misTab:'publicadas'};
+const HOW_STEPS = [
+  ['Encuentra chamba cerca de ti', 'Filtra por ciudad o toca «Cerca de ti» y mira lo que hay a tu alrededor.'],
+  ['Publica con fotos en segundos', 'Cuenta qué necesitas, cuánto pagas y sube hasta 3 fotos.'],
+  ['Comparte por WhatsApp', 'Manda el link de cualquier chamba a tus contactos con un toque.'],
+  ['Califica y gana reputación', 'Al terminar se califica, y cada chamba bien hecha te sube de nivel.'],
+];
+const UI = {q:'', cat:'', city:'', near:false, sort:'recientes', misTab:'publicadas'};
 
 function myApp(jobId) { return D.apps.find(a => a.job_id === jobId && a.worker === D.uid); }
 
@@ -183,7 +239,7 @@ function jobCard(j) {
       <div class="cat-ic" style="background:${c.c}">${c.e}</div>
       <div style="flex:1;min-width:0">
         <div class="row between" style="align-items:flex-start"><h3>${esc(j.title)}</h3>${tag}</div>
-        <div class="meta row wrap" style="gap:10px"><span class="row" style="gap:4px">${ICON.pin}${esc(j.city)}${j.zone ? ' · ' + esc(j.zone) : ''}</span>${j.when_txt ? `<span class="row" style="gap:4px">${ICON.clock}${esc(j.when_txt)}</span>` : ''}</div>
+        <div class="meta row wrap" style="gap:10px"><span class="row" style="gap:4px">${ICON.pin}${esc(j.city)}${j.zone ? ' · ' + esc(j.zone) : ''}</span>${myCity() && j.city === myCity() ? '<span class="pill orange">📍 Cerca</span>' : ''}${j.when_txt ? `<span class="row" style="gap:4px">${ICON.clock}${esc(j.when_txt)}</span>` : ''}</div>
       </div>
     </div>
     <p class="desc">${esc(j.descr)}</p>
@@ -196,7 +252,7 @@ function jobCard(j) {
 
 function viewExplorar() {
   const open = D.jobs.filter(j => j.status === 'abierta');
-  let list = open.filter(j => (!UI.cat || j.cat === UI.cat) && (!UI.city || j.city === UI.city));
+  let list = open.filter(j => (!UI.cat || j.cat === UI.cat) && (!UI.city || j.city === UI.city || (UI.near && j.city === 'Remoto')));
   if (UI.q) {
     const q = UI.q.toLowerCase();
     list = list.filter(j => (j.title + ' ' + j.descr + ' ' + catOf(j.cat).name + ' ' + j.city + ' ' + j.zone).toLowerCase().includes(q));
@@ -210,22 +266,20 @@ function viewExplorar() {
   const guest = !D.uid ? `<div class="row" style="margin-top:16px;gap:10px;flex-wrap:wrap"><button class="btn primary" data-open-auth="registro">Crear cuenta gratis</button><button class="btn" data-open-auth="entrar" style="background:transparent;color:#fff;border-color:#4A4A58">Entrar</button></div>` : '';
   return `
   <section class="hero"><div class="deco"></div><div class="deco2"></div><div class="inner">
-    <h1>${fn ? `¡Épale, ${esc(fn)}! ` : ''}Encuentra <em>chamba</em> hoy mismo</h1>
+    <h1>${fn ? `¡Épale, ${esc(fn)}! ` : ''}Encuentra <em>chamba</em> cerca de ti</h1>
     <p>Gana dinero haciendo lo que sabes, o consigue quien te resuelva en minutos.</p>
     <div class="stats"><div><b>${open.length}</b><span>chambas abiertas</span></div><div><b>$${num(total)}</b><span>en pagos disponibles</span></div><div><b>${users}</b><span>usuarios</span></div></div>${guest}
   </div></section>
   <label class="search">${ICON.explorar}<input id="q" type="search" placeholder="¿Qué chamba buscas? Ej: plomero, delivery…" value="${esc(UI.q)}" autocomplete="off">
     <select id="city" aria-label="Ciudad"><option value="">Todas</option>${CITIES.map(c => `<option ${UI.city === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
-  <div class="chips"><button class="chip ${!UI.cat ? 'on' : ''}" data-cat="">Todas</button>${CATS.map(c => `<button class="chip ${UI.cat === c.id ? 'on' : ''}" data-cat="${c.id}">${c.e} ${c.name}</button>`).join('')}</div>
+  <div class="chips"><button class="chip near ${UI.near ? 'on' : ''}" data-near>📍 Cerca de ti${UI.near && UI.city ? ' · ' + esc(UI.city) : ''}</button><button class="chip ${!UI.cat ? 'on' : ''}" data-cat="">Todas</button>${CATS.map(c => `<button class="chip ${UI.cat === c.id ? 'on' : ''}" data-cat="${c.id}">${c.e} ${c.name}</button>`).join('')}</div>
   <div class="toolbar"><h2>${list.length} chamba${list.length === 1 ? '' : 's'}</h2>
     <div class="seg">${[['recientes','Recientes'],['pago','Mejor pago'],['urgentes','Urgentes']].map(([k, l]) => `<button data-sort="${k}" class="${UI.sort === k ? 'on' : ''}">${l}</button>`).join('')}</div></div>
   ${list.length ? `<div class="grid g3">${list.map(jobCard).join('')}</div>`
     : `<div class="empty card"><div class="big">🔎</div><h3>${open.length ? 'No hay chambas con ese filtro' : 'Todavía no hay chambas publicadas'}</h3><p>${open.length ? 'Prueba otra categoría o publica la tuya.' : '¡Sé la primera persona en publicar una!'}</p><br><a class="btn primary" href="#/publicar">Publicar chamba</a></div>`}
   <div class="sec-title"><h2>Cómo funciona</h2></div>
-  <div class="how">
-    <div class="card"><span class="n">1</span><b>Publica o busca</b><p>Cuenta qué necesitas y cuánto pagas, o filtra por lo que sabes hacer.</p></div>
-    <div class="card"><span class="n">2</span><b>Postúlate y conversa</b><p>Envía tu propuesta y cuadra los detalles por el chat de la app.</p></div>
-    <div class="card"><span class="n">3</span><b>Cumple y califica</b><p>Al terminar, se marca la chamba como hecha y se califica a quien la hizo.</p></div>
+  <div class="how how4">
+    ${HOW_STEPS.map(([b, t], i) => `<div class="card step"><span class="n">0${i + 1}</span><div><b>${b}</b><p>${t}</p></div></div>`).join('')}
   </div>`;
 }
 
@@ -247,7 +301,7 @@ function jobDetail(id) {
     <div class="kv"><div><span>Pago</span><b>${money(j.pay, j.pay_type)}</b></div><div><span>Cuándo</span><b>${esc(j.when_txt || 'A convenir')}</b></div><div><span>Dónde</span><b>${esc(j.city)}</b></div></div>
     <p style="line-height:1.55;color:var(--ink2);white-space:pre-line">${esc(j.descr)}</p>
     ${j.zone ? `<p class="row muted" style="gap:5px;margin-top:10px;font-size:14px">${ICON.pin}${esc(j.zone)}, ${esc(j.city)}</p>` : ''}
-    <a class="card row" href="#/u/${p.id}" data-close style="padding:12px 14px;margin-top:14px;box-shadow:none">${avatar(p.name, 42, p.id)}<div class="li-main"><b>${esc(p.name)}${mine ? ' (tú)' : ''}</b><span>${stars(p.rating)} · ${p.done} chambas hechas</span></div><span class="muted" style="font-size:13px;font-weight:700">Ver perfil ›</span></a>
+    <a class="card row" href="#/u/${p.id}" data-close style="padding:12px 14px;margin-top:14px;box-shadow:none">${avatar(p.name, 42, p.id)}<div class="li-main"><b>${esc(p.name)}${mine ? ' (tú)' : ''} ${repBadge(p)}</b><span>${stars(p.rating)} · ${p.done} chambas hechas</span></div><span class="muted" style="font-size:13px;font-weight:700">Ver perfil ›</span></a>
     <div class="sticky-actions">${actions}</div>
     <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm wa" data-share="${j.id}">🟢 Compartir por WhatsApp</button><button class="btn sm" data-copy="${j.id}">🔗 Copiar link</button></div>${adminDel}`);
 }
@@ -309,7 +363,7 @@ function viewMis() {
         const p = personOf(a.worker);
         const acts = j.status === 'abierta' ? `<button class="btn sm green" data-accept="${a.id}">Elegir</button>`
           : j.assigned === a.worker ? (j.status === 'asignada' ? `<button class="btn sm dark" data-complete="${j.id}">Marcar hecha</button>` : `<span class="pill green">✔ Hecha${j.rating ? ' · ' + j.rating + '⭐' : ''}</span>`) : '';
-        return `<div class="applicant">${avatar(p.name, 40, p.id)}<div class="li-main" style="white-space:normal"><div class="row between"><b>${esc(p.name)}</b><span class="price" style="font-size:16px">$${num(a.offer)}</span></div><span>${stars(p.rating)} · ${p.done} chambas · ${ago(a.created_at)}</span><p>${esc(a.msg)}</p><div class="row" style="margin-top:10px;gap:8px">${acts}<button class="btn sm" data-chat-with="${j.id}|${a.worker}">💬 Chat</button></div></div></div>`;
+        return `<div class="applicant">${avatar(p.name, 40, p.id)}<div class="li-main" style="white-space:normal"><div class="row between"><b>${esc(p.name)} ${repBadge(p)}</b><span class="price" style="font-size:16px">$${num(a.offer)}</span></div><span>${stars(p.rating)} · ${p.done} chambas · ${ago(a.created_at)}</span><p>${esc(a.msg)}</p><div class="row" style="margin-top:10px;gap:8px">${acts}<button class="btn sm" data-chat-with="${j.id}|${a.worker}">💬 Chat</button></div></div></div>`;
       }).join('');
       return `<div class="card" style="margin-bottom:12px;overflow:hidden">
         <div style="padding:14px 16px;border-bottom:1px solid var(--line)" class="row between"><div class="row" style="min-width:0;cursor:pointer" data-job="${j.id}"><div class="cat-ic" style="background:${catOf(j.cat).c};width:38px;height:38px;font-size:19px">${catOf(j.cat).e}</div><div class="li-main"><b>${esc(j.title)}</b><span>$${num(j.pay)}${j.pay_type === 'hora' ? '/hora' : ''} · ${esc(j.city)} · ${ago(j.created_at)}</span></div></div><div class="row" style="gap:6px;flex:none"><span class="pill ${st[0]}">${st[1]}</span>${j.status === 'abierta' ? `<button class="btn sm ghost" data-del="${j.id}" aria-label="Eliminar" title="Eliminar">🗑️</button>` : ''}</div></div>
@@ -361,6 +415,7 @@ function viewPerfil() {
   return `<div class="phead"><h1>Perfil</h1></div>
   <div class="card prof-head">${avatar(me.name, 68, D.uid)}<div class="li-main"><h2>${esc(me.name)}</h2><span>${ICON.pin} ${esc(me.city)} · ${me.mode === 'ofrecer' ? 'Busca quien le ayude' : me.mode === 'buscar' ? 'Busca chamba' : 'Busca y ofrece chamba'}</span><span style="font-size:12.5px">${esc(D.email)}${isAdmin() ? ' · <b style="color:var(--brand-d)">Administrador</b>' : ''}</span>${me.bio ? `<p style="margin-top:6px;font-size:14px;color:var(--ink2)">${esc(me.bio)}</p>` : ''}</div></div>
   <div class="stats3"><div class="card stat"><b>$${num(earned)}</b><span>Ganado</span></div><div class="card stat"><b>${p.done}</b><span>Chambas hechas</span></div><div class="card stat"><b>${p.rating == null ? '—' : '★ ' + p.rating.toFixed(1)}</b><span>Calificación</span></div></div>
+  ${repCard(p, true)}
   <div class="card form" style="margin-top:12px">
     <label class="switch" style="margin-bottom:14px">🟢 Disponible para chambas <input type="checkbox" id="avail" ${me.available !== false ? 'checked' : ''}></label>
     <div class="field"><label>Lo que sé hacer</label><div class="skill-tags">${(me.skills || []).length ? me.skills.filter(s => CAT[s]).map(s => `<span class="pill orange">${CAT[s].e} ${CAT[s].name}</span>`).join('') : '<span class="muted" style="font-size:14px">Aún no eliges habilidades</span>'}</div></div>
@@ -420,8 +475,9 @@ function viewUser(id) {
   const reviews = D.jobs.filter(j => j.assigned === id && j.status === 'completada' && j.rating).sort((a, b) => T(b.created_at) - T(a.created_at));
   const open = D.jobs.filter(j => j.author === id && j.status === 'abierta');
   return `<div class="row" style="margin-bottom:12px"><a class="btn sm" href="javascript:history.back()">${ICON.back} Volver</a></div>
-  <div class="card prof-head">${avatar(u.name, 68, id)}<div class="li-main"><h2>${esc(u.name)}${id === D.uid ? ' (tú)' : ''}</h2><span>${ICON.pin} ${esc(u.city)} · en Chamba desde ${new Date(u.created_at).toLocaleDateString('es', {month:'long', year:'numeric'})}</span>${u.available !== false ? '<span class="pill green" style="margin-top:6px;display:inline-flex">🟢 Disponible</span>' : ''}${u.bio ? `<p style="margin-top:8px;font-size:14px;color:var(--ink2)">${esc(u.bio)}</p>` : ''}</div></div>
+  <div class="card prof-head">${avatar(u.name, 68, id)}<div class="li-main"><h2>${esc(u.name)}${id === D.uid ? ' (tú)' : ''}</h2><span>${ICON.pin} ${esc(u.city)} · en Chamba desde ${new Date(u.created_at).toLocaleDateString('es', {month:'long', year:'numeric'})}</span>${u.available !== false ? '<span class="pill green" style="margin-top:6px;display:inline-flex">🟢 Disponible</span>' : ''} ${repBadge(p)}${u.bio ? `<p style="margin-top:8px;font-size:14px;color:var(--ink2)">${esc(u.bio)}</p>` : ''}</div></div>
   <div class="stats3"><div class="card stat"><b>${p.rating == null ? '—' : '★ ' + p.rating.toFixed(1)}</b><span>Calificación</span></div><div class="card stat"><b>${p.done}</b><span>Chambas hechas</span></div><div class="card stat"><b>${reviews.length}</b><span>Reseñas</span></div></div>
+  ${repCard(p, id === D.uid)}
   ${(u.skills || []).length ? `<div class="card form" style="margin-top:12px"><div class="field" style="margin:0"><label>Sabe hacer</label><div class="skill-tags">${u.skills.filter(s => CAT[s]).map(s => `<span class="pill orange">${CAT[s].e} ${CAT[s].name}</span>`).join('')}</div></div></div>` : ''}
   <div class="sec-title"><h2>Reseñas</h2></div>
   ${reviews.length ? `<div class="card" style="overflow:hidden">${reviews.map(j => { const a = personOf(j.author); return `<div class="applicant">${avatar(a.name, 36, a.id)}<div class="li-main" style="white-space:normal"><div class="row between"><b>${esc(a.name)}</b><span class="star">${'★'.repeat(j.rating)}<span class="muted">${'★'.repeat(5 - j.rating)}</span></span></div><span>${esc(j.title)}</span>${j.review ? `<p>“${esc(j.review)}”</p>` : ''}</div></div>`; }).join('')}</div>` : '<div class="empty card"><p>Todavía no tiene reseñas.</p></div>'}
@@ -567,22 +623,20 @@ function route() {
 
 function viewWelcome() {
   return `<section class="hero"><div class="deco"></div><div class="deco2"></div><div class="inner">
-    <h1>Encuentra <em>chamba</em> hoy mismo</h1>
+    <h1>Encuentra <em>chamba</em> cerca de ti</h1>
     <p>Gana dinero haciendo lo que sabes, o consigue quien te resuelva en minutos.</p>
     <div class="row" style="margin-top:18px;gap:10px"><button class="btn primary" data-open-auth="registro">Crear cuenta gratis</button><button class="btn" data-open-auth="entrar" style="background:transparent;color:#fff;border-color:#4A4A58">Entrar</button></div>
   </div></section>
   <div class="sec-title"><h2>Cómo funciona</h2></div>
-  <div class="how">
-    <div class="card"><span class="n">1</span><b>Publica o busca</b><p>Cuenta qué necesitas y cuánto pagas, o filtra por lo que sabes hacer.</p></div>
-    <div class="card"><span class="n">2</span><b>Postúlate y conversa</b><p>Envía tu propuesta y cuadra los detalles por el chat de la app.</p></div>
-    <div class="card"><span class="n">3</span><b>Cumple y califica</b><p>Al terminar, se marca la chamba como hecha y se califica a quien la hizo.</p></div>
+  <div class="how how4">
+    ${HOW_STEPS.map(([b, t], i) => `<div class="card step"><span class="n">0${i + 1}</span><div><b>${b}</b><p>${t}</p></div></div>`).join('')}
   </div>`;
 }
 
 function bindView(r, arg) {
   const q = $('#q');
   if (q) q.oninput = () => { UI.q = q.value; route(); };
-  const city = $('#city'); if (city) city.onchange = () => { UI.city = city.value; route(); };
+  const city = $('#city'); if (city) city.onchange = () => { UI.city = city.value; UI.near = false; route(); };
   const pub = $('#pubF');
   if (pub) {
     let cat = 'hogar';
@@ -627,7 +681,7 @@ function bindView(r, arg) {
 
 /* ---------- eventos globales ---------- */
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-close],[data-job],[data-apply],[data-cat],[data-sort],[data-mis],[data-go],[data-chat-job],[data-chat-with],[data-accept],[data-complete],[data-rate],[data-del],[data-admin-del],[data-ban],[data-open-auth],[data-share],[data-copy],[data-reset]');
+  const t = e.target.closest('[data-close],[data-job],[data-apply],[data-cat],[data-sort],[data-mis],[data-go],[data-chat-job],[data-chat-with],[data-accept],[data-complete],[data-rate],[data-del],[data-admin-del],[data-ban],[data-open-auth],[data-share],[data-copy],[data-reset],[data-near]');
   if (!t) return;
   const d = t.dataset;
   if ('close' in d) { if ($('#modal').dataset.locked && t.classList.contains('modal-bg')) return; closeSheet(); if (t.tagName !== 'A') return; }
@@ -641,6 +695,7 @@ document.addEventListener('click', e => {
     return;
   }
   if (d.reset) return adminReset(d.reset);
+  if ('near' in d) return toggleNear();
   if (!D.uid && (d.apply || d.chatJob || d.chatWith || d.go === '#/publicar')) return authSheet('registro');
   if (d.job) return jobDetail(d.job);
   if (d.apply) return applyForm(d.apply);
