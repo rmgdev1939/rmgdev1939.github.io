@@ -464,8 +464,8 @@
         <p class="auth-foot">¿Aún no tienes cuenta? <button class="auth-link" type="button" data-action="auth-tab" data-mode="signup">Crea una gratis</button></p>
       </form>`;
     const signupForm = `<form class="form-grid" id="form-signup" novalidate>
-        <label class="field"><span>Usuario</span><input class="input" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="Ej.: nova_07 (3 a 20: letras, números, _)" required></label>
-        <label class="field"><span>Nombre visible</span><input class="input" name="display_name" maxlength="60" placeholder="Ej.: Nova Rivas" required></label>
+        <label class="field"><span>Usuario</span><input class="input" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="Ej.: kai2048 (3 a 20: letras, números, _)" required></label>
+        <label class="field"><span>Nombre visible</span><input class="input" name="display_name" maxlength="60" placeholder="Ej.: kai" required></label>
         <label class="field"><span>Clave (mínimo 6)</span><input class="input" name="password" type="password" autocomplete="new-password" minlength="6" placeholder="Crea tu clave" required></label>
         <label class="field"><span>Repite la clave</span><input class="input" name="password2" type="password" autocomplete="new-password" minlength="6" placeholder="Repite tu clave" required></label>
         <div id="authMsgSlot"></div>
