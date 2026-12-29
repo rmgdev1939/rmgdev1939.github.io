@@ -1,4 +1,4 @@
-/* R/DEV /NEXO · app (cuenta, dashboard, feed, explorar, agentes, contrataciones, admin) */
+/* R/DEV /NEXO · app (cuenta, dashboard, feed, explorar, KAI chat, ideas, trabajos, pagos/entregas, admin) */
 (() => {
   'use strict';
 
@@ -27,12 +27,32 @@
   };
   const STATUS_ORDER = ['pendiente', 'en_proceso', 'entregado', 'activo', 'cancelado'];
 
+  const PAY_STATUS = {
+    pendiente: { label: 'Pago pendiente', help: 'Aún no se ha confirmado el pago.' },
+    pagado: { label: 'Pagado', help: 'Pago confirmado por R/DEV.' },
+    reembolsado: { label: 'Reembolsado', help: 'El pago fue devuelto.' }
+  };
+  const PAY_ORDER = ['pendiente', 'pagado', 'reembolsado'];
+
+  const IDEA_STATUS = {
+    nueva: { label: 'Nueva', help: 'Recibida. R/DEV la revisa.' },
+    revisando: { label: 'Revisando', help: 'La estamos evaluando.' },
+    aprobada: { label: 'Aprobada', help: 'Aprobada para llevarla a cabo.' },
+    en_marcha: { label: 'En marcha', help: 'La estamos trabajando.' },
+    lista: { label: 'Lista', help: 'Idea completada.' },
+    archivada: { label: 'Archivada', help: 'Guardada sin acción por ahora.' }
+  };
+  const IDEA_ORDER = ['nueva', 'revisando', 'aprobada', 'en_marcha', 'lista', 'archivada'];
+
   const ICON = {
     inicio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v10h13V10"/></svg>',
     feed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
     explorar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>',
     agentes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.1 6.9L21 12l-6.9 2.1L12 21l-2.1-6.9L3 12l6.9-2.1z"/></svg>',
-    perfil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.8 4.2-5.8 7.5-5.8s6.1 2 7.5 5.8"/></svg>'
+    perfil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.4-3.8 4.2-5.8 7.5-5.8s6.1 2 7.5 5.8"/></svg>',
+    kai: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8.5 10.5h7M8.5 13.5h4"/></svg>',
+    ideas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-4 10.5c.6.6 1 1.4 1 2.5h6c0-1.1.4-1.9 1-2.5A6 6 0 0 0 12 3z"/></svg>',
+    trabajos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13"/><path d="M8 7V5h8v2M3 12h18"/></svg>'
   };
 
   function priceLabel(n) {
@@ -69,7 +89,10 @@
     following: new Set(),
     feed: { kind: 'all', posts: [] },
     hires: [],
-    admin: { tab: 'resumen', hires: [], posts: [] },
+    kai: { messages: [], announcement: '', busy: false },
+    ideas: { list: [], filter: 'todas' },
+    works: [],
+    admin: { tab: 'resumen', hires: [], posts: [], messages: [], works: [], ideas: [], announcement: '', chatUser: null },
     profileUser: null,
     profileEdit: false,
     exploreQuery: '',
@@ -132,12 +155,40 @@
     if (!error && data) state.hires = data;
   }
 
+  async function loadKaiChat() {
+    if (!state.me) return;
+    const [ms, ks] = await Promise.all([
+      sb.from('messages').select('*').eq('user_id', state.me.id).order('created_at', { ascending: true }).limit(300),
+      sb.from('kai_settings').select('announcement').eq('id', 1).maybeSingle()
+    ]);
+    if (!ms.error && ms.data) state.kai.messages = ms.data;
+    if (!ks.error && ks.data) state.kai.announcement = ks.data.announcement || '';
+  }
+
+  async function loadIdeas() {
+    const { data, error } = await sb.from('ideas')
+      .select('id, title, description, status, admin_note, created_at, updated_at, author_id, author:profiles!ideas_author_id_fkey(id, username, display_name, role)')
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (error) { toast('No se pudieron cargar las ideas.'); return; }
+    state.ideas.list = data || [];
+  }
+
+  async function loadWorks() {
+    const { data, error } = await sb.from('works').select('*').order('sort', { ascending: true }).order('created_at', { ascending: false });
+    if (!error && data) state.works = data;
+  }
+
   async function loadAdminData() {
-    const [hi, po, pr, fr] = await Promise.all([
+    const [hi, po, pr, fr, me, wo, id, ks] = await Promise.all([
       sb.from('hires').select('*').order('created_at', { ascending: false }),
       sb.from('posts').select('id, content, created_at, author_id, author:profiles!posts_author_id_fkey(id, username, display_name, role), likes(user_id)').order('created_at', { ascending: false }).limit(300),
       sb.from('profiles').select('id, username, display_name, bio, role, suspended, created_at').order('created_at', { ascending: true }),
-      sb.from('follows').select('follower_id, following_id, created_at')
+      sb.from('follows').select('follower_id, following_id, created_at'),
+      sb.from('messages').select('*').order('created_at', { ascending: true }).limit(800),
+      sb.from('works').select('*').order('sort', { ascending: true }).order('created_at', { ascending: false }),
+      sb.from('ideas').select('id, title, description, status, admin_note, created_at, updated_at, author_id, author:profiles!ideas_author_id_fkey(id, username, display_name, role)').order('created_at', { ascending: false }).limit(300),
+      sb.from('kai_settings').select('announcement').eq('id', 1).maybeSingle()
     ]);
     if (hi.error || po.error || pr.error) { toast('No se pudo cargar el panel de admin.'); return; }
     state.admin.posts = (po.data || []).map(p => ({ ...p, likes: Array.isArray(p.likes) ? p.likes : [] }));
@@ -145,16 +196,23 @@
     if (fr.data) state.follows = fr.data;
     const byId = new Map(state.users.map(u => [u.id, u]));
     state.admin.hires = (hi.data || []).map(h => ({ ...h, user: byId.get(h.user_id) || null }));
+    state.admin.messages = (me.data || []).map(m => ({ ...m, user: m.user || byId.get(m.user_id) || null }));
+    state.admin.works = (wo.error || !wo.data) ? [] : wo.data;
+    state.admin.ideas = (id.error || !id.data) ? [] : id.data.map(x => ({ ...x, author: x.author || byId.get(x.author_id) || null }));
+    state.admin.announcement = (!ks.error && ks.data && ks.data.announcement) || '';
   }
 
   async function ensureRouteData(route, params) {
-    if (route === 'inicio') { await Promise.all([loadFeedPosts(), loadMyHires()]); }
+    if (route === 'inicio') { await Promise.all([loadFeedPosts(), loadMyHires(), loadWorks()]); }
     else if (route === 'feed') { await loadFeedPosts(); }
     else if (route === 'explorar') { await loadUsersAndFollows(); }
     else if (route === 'agentes') { await loadServices(); }
+    else if (route === 'kai') { await Promise.all([loadKaiChat(), loadServices()]); }
+    else if (route === 'ideas') { await loadIdeas(); }
+    else if (route === 'trabajos') { await loadWorks(); }
     else if (route === 'contrataciones') { await loadMyHires(); }
     else if (route === 'perfil') { await Promise.all([loadFeedPosts(), loadUsersAndFollows(), loadMyHires()]); }
-    else if (route === 'admin') { await Promise.all([loadAdminData(), loadServices(true)]); }
+    else if (route === 'admin') { await Promise.all([loadAdminData(), loadServices(true), loadMyHires()]); }
     else if (route === 'user') {
       await loadUsersAndFollows();
       const uname = String(params.username || '').toLowerCase();
@@ -167,7 +225,10 @@
     state.users = []; state.follows = []; state.following = new Set();
     state.feed = { kind: 'all', posts: [] };
     state.hires = [];
-    state.admin = { tab: 'resumen', hires: [], posts: [] };
+    state.kai = { messages: [], announcement: '', busy: false };
+    state.ideas = { list: [], filter: 'todas' };
+    state.works = [];
+    state.admin = { tab: 'resumen', hires: [], posts: [], messages: [], works: [], ideas: [], announcement: '', chatUser: null };
     state.profileUser = null; state.profileEdit = false;
     state.exploreQuery = ''; state.draft = ''; state.lastHire = null;
   }
@@ -180,7 +241,7 @@
     let route = first;
     let username = undefined;
     if (first === 'u') { route = 'user'; username = decodeURIComponent(parts.slice(1).join('/') || ''); }
-    if (!['inicio', 'feed', 'explorar', 'agentes', 'contrataciones', 'perfil', 'admin', 'user'].includes(route)) route = 'inicio';
+    if (!['inicio', 'feed', 'explorar', 'agentes', 'kai', 'ideas', 'trabajos', 'contrataciones', 'perfil', 'admin', 'user'].includes(route)) route = 'inicio';
     if (route === 'user' && !username) route = 'explorar';
     if (route === 'admin' && !(state.me && state.me.role === 'admin')) route = 'inicio';
     state.route = route;
@@ -249,6 +310,18 @@
     return `<div class="empty"><h3>${esc(title)}</h3><p>${esc(text)}</p>${cta}</div>`;
   }
   function pathHTML(route) { return `<span class="path">rdev/<b>${esc(route)}</b></span>`; }
+  function safeUrl(u) {
+    const s = String(u || '').trim();
+    if (!s) return '';
+    try {
+      const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(s) ? s : 'https://' + s);
+      return (url.protocol === 'http:' || url.protocol === 'https:') ? url.href : '';
+    } catch (e) { return ''; }
+  }
+  function payChipHTML(status) {
+    const ps = PAY_STATUS[status] || PAY_STATUS.pendiente;
+    return `<span class="chip chip--${esc(status || 'pendiente')}">${esc(ps.label)}</span>`;
+  }
 
   function composerHTML(placeholder = '¿Qué está pasando en tu negocio?') {
     const draft = state.draft || '';
@@ -314,8 +387,9 @@
         <img src="assets/kai-avatar.jpg" alt="" width="46" height="46" style="width:46px;height:46px;object-fit:cover;object-position:50% 20%;border-radius:50%;border:1px solid var(--volt);flex:none" loading="lazy">
         <div><h3 class="sec-title" style="font-size:1.05rem">KAI</h3><p class="hint" style="margin-top:2px">Tu agente en /NEXO</p></div>
       </div>
-      <p style="font-size:.9rem;color:var(--soft);line-height:1.5">Web, marca y asistente virtual, con precios claros y contratación desde tu cuenta.</p>
-      <a class="btn btn-sm btn-block" href="#/agentes">Ver servicios <span class="arr">→</span></a>
+      <p style="font-size:.9rem;color:var(--soft);line-height:1.5">Habla con KAI dentro de tu cuenta: te orienta, te arma la solicitud y te acompaña.</p>
+      <a class="btn btn-sm btn-block" href="#/kai">Hablar con KAI <span class="arr">→</span></a>
+      <a class="btn btn-ghost btn-sm btn-block" href="#/agentes">Ver servicios</a>
     </section>`;
   }
 
@@ -330,7 +404,12 @@
 
   function hireCardHTML(h) {
     const st = STATUS[h.status] || { label: h.status, help: '' };
+    const ps = PAY_STATUS[h.payment_status] || PAY_STATUS.pendiente;
     const svc = serviceByCode(h.service_code);
+    const durl = safeUrl(h.delivery_url);
+    const hasDelivery = !!(h.delivery_url || h.delivery_note);
+    const payParts = [`<span>Pago: <b>${esc(ps.label)}</b>${h.paid_at ? ` · ${esc(fmtDate(h.paid_at))}` : ''}</span>`];
+    if (h.payment_method) payParts.push(`<span>Método: <b>${esc(h.payment_method)}</b></span>`);
     return `<article class="hire-card card">
       <div class="hire-top">
         <div>
@@ -338,13 +417,19 @@
           <h3 class="hire-name" style="margin-top:4px">${esc(svc ? svc.name : h.service_code)}</h3>
           <div class="hire-price"><b>${priceLabel(h.price_usd)}</b><span>USD · ${esc(h.period)}</span></div>
         </div>
-        <span class="chip chip--${esc(h.status)}">${esc(st.label)}</span>
+        <div class="hire-badges"><span class="chip chip--${esc(h.status)}">${esc(st.label)}</span>${payChipHTML(h.payment_status)}</div>
       </div>
       ${h.business_name ? `<p class="hint">Negocio: ${esc(h.business_name)}</p>` : ''}
       ${h.notes ? `<div class="hire-notes">${esc(h.notes)}</div>` : ''}
+      <div class="hire-pay">${payParts.join('')}</div>
+      ${hasDelivery ? `<div class="hire-delivery">
+        <span class="path">rdev/<b>entrega</b></span>
+        ${h.delivery_note ? `<p>${esc(h.delivery_note)}</p>` : ''}
+        ${durl ? `<a class="btn btn-sm" href="${esc(durl)}" target="_blank" rel="noopener">Abrir entrega <span class="arr">→</span></a>` : ''}
+      </div>` : ''}
       ${h.admin_note ? `<div class="hire-admin-note"><b>R/DEV:</b> ${esc(h.admin_note)}</div>` : ''}
       <div class="hire-foot">
-        <p class="hire-state">${esc(st.help)}</p>
+        <p class="hire-state">${esc(st.help)} ${esc(ps.help)}</p>
         <button class="btn btn-ghost btn-sm" type="button" data-action="hire" data-service="${esc(h.service_code)}">Volver a contratar</button>
       </div>
     </article>`;
@@ -353,7 +438,7 @@
   /* ---------- boot / suspended ---------- */
   function renderBoot() {
     const app = $('#app');
-    if (app) app.innerHTML = '<div class="boot"><div class="boot-mark" aria-hidden="true">R/</div><p class="boot-txt">Cargando /NEXO…</p></div>';
+    if (app) app.innerHTML = '<div class="boot"><div class="boot-mark" aria-hidden="true">R/</div><p class="boot-txt">Iniciando /NEXO…</p></div>';
   }
 
   function renderSuspended() {
@@ -379,8 +464,8 @@
         <p class="auth-foot">¿Aún no tienes cuenta? <button class="auth-link" type="button" data-action="auth-tab" data-mode="signup">Crea una gratis</button></p>
       </form>`;
     const signupForm = `<form class="form-grid" id="form-signup" novalidate>
-        <label class="field"><span>Usuario</span><input class="input" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="Ej.: rafael (3 a 20: letras, números, _)" required></label>
-        <label class="field"><span>Nombre visible</span><input class="input" name="display_name" maxlength="60" placeholder="Ej.: Rafael Morín" required></label>
+        <label class="field"><span>Usuario</span><input class="input" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" placeholder="Ej.: nova_07 (3 a 20: letras, números, _)" required></label>
+        <label class="field"><span>Nombre visible</span><input class="input" name="display_name" maxlength="60" placeholder="Ej.: Nova Rivas" required></label>
         <label class="field"><span>Clave (mínimo 6)</span><input class="input" name="password" type="password" autocomplete="new-password" minlength="6" placeholder="Crea tu clave" required></label>
         <label class="field"><span>Repite la clave</span><input class="input" name="password2" type="password" autocomplete="new-password" minlength="6" placeholder="Repite tu clave" required></label>
         <div id="authMsgSlot"></div>
@@ -392,13 +477,13 @@
         <div class="auth-copy">
           ${brandHTML('index.html')}
           <h1 class="auth-title">Tu negocio, con su propio <span class="stroke">agente.</span></h1>
-          <p class="lead">Entra a R/DEV /NEXO: publica en el feed, sigue personas, explora la comunidad y contrata a KAI desde tu cuenta.</p>
+          <p class="lead">Entra a R/DEV /NEXO: tu nodo dentro del sistema. Publica en el feed, sigue personas, explora la comunidad, habla con KAI y contrata desde tu cuenta.</p>
           <ul class="auth-checks" aria-label="Servicios">
             <li>Web $30</li><li>Branding $15</li><li>Asistente $5/mes</li>
           </ul>
           <div class="auth-note">
             <img src="assets/kai-avatar.jpg" alt="" width="54" height="54">
-            <p><b>KAI</b> es tu agente: te orienta, arma tu solicitud y te acompaña dentro del ecosistema.</p>
+            <p><b>KAI</b> es tu agente: te orienta, arma tu solicitud y te acompaña dentro del sistema.</p>
           </div>
         </div>
         <div class="auth-card">
@@ -407,10 +492,10 @@
             <button class="auth-tab ${authMode === 'login' ? 'is-on' : ''}" type="button" role="tab" aria-selected="${authMode === 'login'}" data-action="auth-tab" data-mode="login">Entrar</button>
             <button class="auth-tab ${authMode === 'signup' ? 'is-on' : ''}" type="button" role="tab" aria-selected="${authMode === 'signup'}" data-action="auth-tab" data-mode="signup">Crear cuenta</button>
           </div>
-          <h2>${authMode === 'login' ? 'Entra a /NEXO.' : 'Crea tu cuenta.'}</h2>
+          <h2>${authMode === 'login' ? 'Entra a /NEXO.' : 'Activa tu cuenta.'}</h2>
           ${svcHint}
           ${authMode === 'login' ? loginForm : signupForm}
-          <p class="hint">Tu cuenta usa usuario y clave, sin necesidad de correo. Espacio para la comunidad de R/DEV: sin spam.</p>
+          <p class="hint">Tu cuenta usa usuario y clave, sin necesidad de correo. Tu nodo en la comunidad de R/DEV: sin spam.</p>
           <p class="auth-foot" style="margin-top:-4px"><a class="auth-link" href="index.html" style="text-decoration:none">← Volver a la web de /NEXO</a></p>
         </div>
       </div>
@@ -425,12 +510,14 @@
 
   function friendlyAuthError(error, mode) {
     const m = String((error && error.message) || '').toLowerCase();
+    if (m.includes('different') && m.includes('password')) return 'La nueva clave debe ser diferente a la actual.';
     if (m.includes('invalid login')) return 'Usuario o clave incorrectos.';
     if (m.includes('already') || m.includes('registered') || m.includes('exists')) return 'Ese usuario ya está registrado. Prueba con otro o inicia sesión.';
     if (m.includes('password') && (m.includes('least') || m.includes('short') || m.includes('length'))) return 'La clave debe tener al menos 6 caracteres.';
     if (m.includes('rate limit') || m.includes('too many')) return 'Demasiados intentos. Espera un momento y vuelve a probar.';
     if (m.includes('fetch') || m.includes('network')) return 'No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.';
-    return (mode === 'signup' ? 'No se pudo crear la cuenta. ' : 'No se pudo entrar. ') + ((error && error.message) || 'Intenta de nuevo.');
+    const prefix = mode === 'signup' ? 'No se pudo crear la cuenta. ' : mode === 'password' ? 'No se pudo cambiar la clave. ' : 'No se pudo entrar. ';
+    return prefix + ((error && error.message) || 'Intenta de nuevo.');
   }
 
   async function submitLogin(form) {
@@ -495,18 +582,21 @@
       ['inicio', '01', 'Inicio', '#/inicio'],
       ['feed', '02', 'Feed', '#/feed'],
       ['explorar', '03', 'Explorar', '#/explorar'],
-      ['agentes', '04', 'Agentes', '#/agentes'],
-      ['contrataciones', '05', 'Contrataciones', '#/contrataciones'],
-      ['perfil', '06', 'Mi perfil', '#/perfil']
+      ['kai', '04', 'KAI', '#/kai'],
+      ['agentes', '05', 'Servicios', '#/agentes'],
+      ['ideas', '06', 'Ideas', '#/ideas'],
+      ['trabajos', '07', 'Trabajos', '#/trabajos'],
+      ['contrataciones', '08', 'Contrataciones', '#/contrataciones'],
+      ['perfil', '09', 'Mi perfil', '#/perfil']
     ];
     const sideLinks = nav.map(([key, no, label, href]) =>
       `<a class="side-link ${active === key ? 'is-on' : ''}" href="${href}"${active === key ? ' aria-current="page"' : ''}><span class="side-no">${no}</span>${label}</a>`
     ).join('') + (me.role === 'admin'
-      ? `<a class="side-link ${active === 'admin' ? 'is-on' : ''}" href="#/admin"${active === 'admin' ? ' aria-current="page"' : ''}><span class="side-no">07</span>Admin<span class="side-admin">ADMIN</span></a>`
+      ? `<a class="side-link ${active === 'admin' ? 'is-on' : ''}" href="#/admin"${active === 'admin' ? ' aria-current="page"' : ''}><span class="side-no">10</span>Admin<span class="side-admin">ADMIN</span></a>`
       : '');
     const tabs = [
-      ['inicio', 'Inicio', ICON.inicio], ['feed', 'Feed', ICON.feed], ['explorar', 'Explorar', ICON.explorar],
-      ['agentes', 'Agentes', ICON.agentes], ['perfil', 'Perfil', ICON.perfil]
+      ['inicio', 'Inicio', ICON.inicio], ['feed', 'Feed', ICON.feed], ['kai', 'KAI', ICON.kai],
+      ['ideas', 'Ideas', ICON.ideas], ['perfil', 'Perfil', ICON.perfil]
     ].map(([key, label, icon]) =>
       `<a class="tab ${active === key ? 'is-on' : ''}" href="#/${key}"${active === key ? ' aria-current="page"' : ''}>${icon}<span>${label}</span></a>`
     ).join('');
@@ -533,6 +623,10 @@
       </div>
       <nav class="tabbar" aria-label="Navegación inferior">${tabs}</nav>`;
     if (opts.scroll) window.scrollTo(0, 0);
+    const thread = document.getElementById('chatThread');
+    if (thread) thread.scrollTop = thread.scrollHeight;
+    const athread = document.getElementById('adminChatThread');
+    if (athread) athread.scrollTop = athread.scrollHeight;
   }
 
   function renderView() {
@@ -541,6 +635,9 @@
       case 'feed': return viewFeed();
       case 'explorar': return viewExplorar();
       case 'agentes': return viewAgentes();
+      case 'kai': return viewKai();
+      case 'ideas': return viewIdeas();
+      case 'trabajos': return viewTrabajos();
       case 'contrataciones': return viewContrataciones();
       case 'perfil': return viewPerfil(state.me, true);
       case 'user': return viewPerfil(state.profileUser, false);
@@ -571,13 +668,20 @@
       </a>`;
     }).join('') : `<p class="hint">Aún no has contratado a KAI. Mira los servicios y empieza por el que necesites.</p>`;
     const recentHTML = recent.length ? recent.map(p => postHTML(p)).join('') : emptyHTML('Todavía no hay publicaciones', 'Sé el primero en contar algo. Escribe arriba y aparece en el feed.', '');
+    const quickHTML = [
+      ['rdev/chat', 'Habla con KAI', 'Pregúntale qué necesitas', '#/kai'],
+      ['rdev/servicios', 'Servicios', 'Web, marca y asistente', '#/agentes'],
+      ['rdev/trabajos', 'Trabajos', 'Proyectos reales', '#/trabajos'],
+      ['rdev/ideas', 'Ideas', 'Anota y sigue su estado', '#/ideas']
+    ].map(([k, t, s, href]) => `<a class="quick-card" href="${href}"><span class="quick-k">${esc(k)}</span><span class="quick-t">${esc(t)}</span><span class="quick-s">${esc(s)}</span></a>`).join('');
     return `<header class="view-head">
         ${pathHTML('inicio')}
         <h1 class="view-title">Hola, ${esc(me.display_name || me.username)}.</h1>
-        <p class="view-sub">Tu panel en R/DEV /NEXO. Publica, sigue personas y contrata a KAI desde aquí.</p>
+        <p class="view-sub">Tu panel de control en R/DEV /NEXO. Habla con KAI, sigue tus pagos y entregas, publica y comparte ideas.</p>
       </header>
       ${adminMiniBanner()}
       <div class="stat-grid">${statHTML}</div>
+      <div class="quick-grid">${quickHTML}</div>
       <div class="dash-grid">
         <div class="stack">
           ${composerHTML('Cuenta algo a la comunidad de /NEXO…')}
@@ -608,7 +712,7 @@
     else listHTML = emptyHTML('Aún no hay publicaciones', 'Sé el primero en publicar algo en /NEXO. Escribe arriba y toca “Publicar”.', '');
     return `<header class="view-head">
         ${pathHTML('feed')}
-        <h1 class="view-title">El feed de /NEXO.</h1>
+        <h1 class="view-title">La señal de /NEXO.</h1>
         <p class="view-sub">Lo que comparte la comunidad. Publica lo tuyo, da me gusta y sigue a quienes te interesan.</p>
       </header>
       <div class="feed-layout">
@@ -654,7 +758,7 @@
     return `<header class="view-head">
         ${pathHTML('explorar')}
         <h1 class="view-title">Explora /NEXO.</h1>
-        <p class="view-sub">Encuentra personas, mira sus perfiles y síguelas para ver sus publicaciones en tu feed.</p>
+        <p class="view-sub">Encuentra personas, mira sus perfiles y síguelas para ver su señal en tu feed.</p>
       </header>
       <div class="search-wrap">
         <input class="input" id="exploreSearch" type="search" placeholder="Buscar por nombre o @usuario…" aria-label="Buscar personas" value="${esc(state.exploreQuery)}" autocomplete="off">
@@ -678,8 +782,8 @@
     }).join('') : emptyHTML('Cargando servicios…', 'Si esto no cambia, recarga la página.', '');
     return `<header class="view-head">
         ${pathHTML('agentes')}
-        <h1 class="view-title">Agentes de /NEXO.</h1>
-        <p class="view-sub">Contrata a KAI y recibe tu web, tu marca y un asistente virtual que te acompaña.</p>
+        <h1 class="view-title">Servicios de KAI.</h1>
+        <p class="view-sub">Activa con KAI tu web, tu marca o tu asistente virtual. Precios claros, pago y entrega visibles desde tu cuenta.</p>
       </header>
       <section class="kai-hero card">
         <div class="kai-copy">
@@ -692,7 +796,8 @@
             <div><dt>Estado</dt><dd>Disponible para contratar</dd></div>
           </dl>
           <div class="row">
-            <button class="btn btn-sm" type="button" data-action="scroll-to" data-target="#contratar">Ver servicios <span class="arr">↓</span></button>
+            <a class="btn btn-sm" href="#/kai">Hablar con KAI <span class="arr">→</span></a>
+            <button class="btn btn-ghost btn-sm" type="button" data-action="scroll-to" data-target="#contratar">Ver servicios <span class="arr">↓</span></button>
             <a class="btn btn-ghost btn-sm" href="#/contrataciones">Mis contrataciones</a>
           </div>
         </div>
@@ -702,21 +807,172 @@
       </section>
       <div class="sec-head" id="contratar"><h2 class="sec-title">Servicios de KAI</h2><span class="hint">Precios en USD · sin pago en línea por ahora</span></div>
       <div class="svc-grid">${cards}</div>
-      <p class="svc-note">Al contratar, tu solicitud queda registrada en tu cuenta y R/DEV te escribe por Instagram (${esc(CFG.IG_HANDLE)}) para coordinar el pago y el arranque. Puedes seguir el estado en <a class="link-volt" href="#/contrataciones">Mis contrataciones</a>.</p>`;
+      <p class="svc-note">Al contratar, tu solicitud queda registrada en tu cuenta y R/DEV te escribe por Instagram (${esc(CFG.IG_HANDLE)}) para coordinar el pago y el arranque. En <a class="link-volt" href="#/contrataciones">Mis contrataciones</a> ves el estado del servicio, si tu pago está confirmado y tu entrega cuando esté lista. También puedes <a class="link-volt" href="#/kai">hablar con KAI</a> si tienes dudas.</p>`;
   }
 
   /* ---------- view: contrataciones ---------- */
   function viewContrataciones() {
+    const paid = state.hires.filter(h => h.payment_status === 'pagado').length;
+    const pendPay = state.hires.filter(h => (h.payment_status || 'pendiente') === 'pendiente').length;
     const list = state.hires.length
       ? state.hires.map(h => hireCardHTML(h)).join('')
       : emptyHTML('Todavía no has contratado a KAI', 'Elige el servicio que tu negocio necesita y envía tu solicitud. Queda registrada en tu cuenta.', '<a class="btn btn-sm" href="#/agentes">Ver servicios de KAI <span class="arr">→</span></a>');
+    const summary = state.hires.length ? `<div class="pay-summary">
+        <div class="pay-pill"><span>Contrataciones</span><b>${state.hires.length}</b></div>
+        <div class="pay-pill live"><span>Pagadas</span><b>${paid}</b></div>
+        <div class="pay-pill hot"><span>Pago pendiente</span><b>${pendPay}</b></div>
+      </div>` : '';
     return `<header class="view-head">
         ${pathHTML('contrataciones')}
         <h1 class="view-title">Mis contrataciones.</h1>
-        <p class="view-sub">Aquí ves el estado de cada servicio que pediste a KAI. R/DEV actualiza el estado y te deja notas.</p>
+        <p class="view-sub">El estado de tus servicios en el sistema: avance, pago confirmado y entrega, todo en un solo lugar. R/DEV actualiza el estado y te deja notas.</p>
       </header>
+      ${summary}
       <div class="hire-list">${list}</div>
-      <div class="row" style="margin-top:18px"><a class="btn btn-ghost btn-sm" href="#/agentes">+ Contratar otro servicio</a></div>`;
+      <div class="row" style="margin-top:18px"><a class="btn btn-ghost btn-sm" href="#/agentes">+ Contratar otro servicio</a><a class="btn btn-ghost btn-sm" href="#/kai">Hablar con KAI</a></div>`;
+  }
+
+  /* ---------- KAI chat ---------- */
+  function messageHTML(m, opts = {}) {
+    const adminView = !!opts.adminView;
+    const isUser = m.sender === 'user';
+    const label = isUser ? (adminView ? '@' + (opts.username || 'usuario') : 'Tú') : (m.by_admin ? 'KAI · R/DEV' : 'KAI');
+    const av = isUser ? '' : `<img class="msg-av" src="assets/kai-avatar.jpg" alt="" width="26" height="26" loading="lazy">`;
+    return `<div class="msg ${isUser ? 'msg--user' : 'msg--kai'}${(!isUser && m.by_admin) ? ' is-admin' : ''}">
+      ${av}
+      <div class="msg-body">
+        <div class="msg-bubble">${esc(m.content || '')}</div>
+        <div class="msg-meta"><span>${esc(label)} · ${esc(timeAgo(m.created_at))}</span></div>
+      </div>
+    </div>`;
+  }
+
+  function viewKai() {
+    const msgs = state.kai.messages || [];
+    const thread = msgs.length
+      ? msgs.map(m => messageHTML(m)).join('')
+      : `<div class="chat-empty">KAI todavía no te ha escrito.<br>Saluda o pregúntale qué módulo le conviene a tu negocio.</div>`;
+    const notice = state.kai.announcement ? `<p class="chat-notice"><b>Mensaje de R/DEV para todos</b>${esc(state.kai.announcement)}</p>` : '';
+    const quick = ['¿Qué servicio me conviene?', '¿Cuánto cuestan?', '¿Cómo se paga?', '¿Cómo recibo mi entrega?']
+      .map(t => `<button type="button" data-action="kai-quick" data-text="${esc(t)}">${esc(t)}</button>`).join('');
+    const svcs = state.services.length ? state.services.map(s => `<div class="mini-hire" style="cursor:default">
+        <div class="suggest-id"><span class="suggest-name">${esc(s.name)}</span><span class="suggest-handle">${priceLabel(s.price_usd)} USD · ${esc(s.period)}</span></div>
+        <span class="chip">${esc(s.tagline || '')}</span>
+      </div>`).join('') : '<p class="hint">Cargando servicios…</p>';
+    const adminNote = isAdmin() ? '<p class="hint">Como admin, respondes a los chats de todos en <a class="link-volt" href="#/admin">Admin → Chats</a>.</p>' : '';
+    return `<header class="view-head">
+        ${pathHTML('kai')}
+        <h1 class="view-title">Habla con KAI.</h1>
+        <p class="view-sub">Tu agente en /NEXO. Pregúntale por los servicios, el pago o la entrega. La dirección de R/DEV ve este chat y puede responderte como KAI.</p>
+      </header>
+      <div class="chat-layout">
+        <section class="chat-card card">
+          <div class="chat-head">
+            <img src="assets/kai-avatar.jpg" alt="" width="40" height="40">
+            <div class="chat-head-id"><h2>KAI</h2><span class="chat-status">En línea · agente de /NEXO</span></div>
+          </div>
+          ${notice}
+          <div class="chat-thread" id="chatThread" aria-live="polite">${thread}</div>
+          <div class="chat-quick">${quick}</div>
+          <form class="chat-form" id="form-kai" autocomplete="off">
+            <textarea class="input" name="content" rows="1" maxlength="1000" placeholder="Escríbele a KAI…" aria-label="Mensaje para KAI" required></textarea>
+            <button class="btn" type="submit">Enviar <span class="arr">→</span></button>
+          </form>
+        </section>
+        <aside class="stack">
+          <section class="card sec">
+            <span class="path">rdev/<b>servicios</b></span>
+            <h2 class="sec-title">Lo que puedes contratar</h2>
+            ${svcs}
+            <a class="btn btn-sm btn-block" href="#/agentes">Ver servicios <span class="arr">→</span></a>
+            ${adminNote}
+          </section>
+          <section class="card sec">
+            <span class="path">rdev/<b>jefe</b></span>
+            <h2 class="sec-title">KAI responde bajo órdenes de R/DEV.</h2>
+            <p style="font-size:.9rem;color:var(--soft);line-height:1.5">KAI es el agente encargado del proyecto y solo responde a las directrices de R/DEV. Si algo necesita intervención humana, lo verás por aquí.</p>
+          </section>
+        </aside>
+      </div>`;
+  }
+
+  /* ---------- ideas ---------- */
+  function ideaListHTML() {
+    const all = state.ideas.list || [];
+    const list = all.filter(x => state.ideas.filter === 'todas' || x.status === state.ideas.filter);
+    if (!all.length) return emptyHTML('Todavía no hay ideas', 'Anota la primera: qué quieres construir, mejorar o probar en tu negocio. R/DEV la revisa y le cambia el estado.', '');
+    if (!list.length) return emptyHTML('Sin ideas en este estado', 'Prueba con otro filtro para ver las demás ideas.');
+    return list.map(x => {
+      const st = IDEA_STATUS[x.status] || { label: x.status, help: '' };
+      const a = x.author || {};
+      const mine = x.author_id === state.me.id;
+      const canDel = mine && (x.status === 'nueva' || x.status === 'archivada');
+      return `<article class="idea-card card">
+        <div class="idea-top">
+          <div class="row" style="gap:7px"><span class="chip chip--${esc(x.status)}">${esc(st.label)}</span><span class="hint">${esc(fmtDate(x.created_at))}</span></div>
+          <span class="hint">${a.username ? `por <a class="link-volt" href="#/u/${esc(a.username)}">@${esc(a.username)}</a>` : 'por @—'}</span>
+        </div>
+        <h3 class="idea-title">${esc(x.title)}</h3>
+        ${x.description ? `<p class="idea-desc">${esc(x.description)}</p>` : ''}
+        ${x.admin_note ? `<div class="idea-note"><b>R/DEV:</b> ${esc(x.admin_note)}</div>` : ''}
+        <div class="idea-foot">
+          <span class="hint">${esc(st.help || '')}</span>
+          ${canDel ? `<button class="post-del" type="button" data-action="idea-del" data-idea="${esc(x.id)}">Eliminar</button>` : ''}
+        </div>
+      </article>`;
+    }).join('');
+  }
+
+  function viewIdeas() {
+    const all = state.ideas.list || [];
+    const counts = { todas: all.length };
+    IDEA_ORDER.forEach(k => { counts[k] = all.filter(x => x.status === k).length; });
+    const opts = [['todas', 'Todas']].concat(IDEA_ORDER.map(k => [k, IDEA_STATUS[k].label]));
+    const seg = `<div class="seg" role="tablist" aria-label="Filtrar ideas">${opts.map(([k, label]) =>
+      `<button class="seg-btn ${state.ideas.filter === k ? 'is-on' : ''}" type="button" role="tab" aria-selected="${state.ideas.filter === k}" data-action="idea-filter" data-filter="${k}">${esc(label)} <small>${counts[k] || 0}</small></button>`).join('')}</div>`;
+    return `<header class="view-head">
+        ${pathHTML('ideas')}
+        <h1 class="view-title">Ideas de /NEXO.</h1>
+        <p class="view-sub">El tablero de ideas del sistema. Anota lo que quieres construir o mejorar y sigue su estado: nueva, revisando, aprobada, en marcha, lista o archivada. R/DEV las revisa y te deja notas.</p>
+      </header>
+      <form class="idea-form card" id="form-idea" autocomplete="off">
+        <div class="idea-form-row">
+          <label class="field"><span>Título de la idea</span><input class="input" name="title" maxlength="120" placeholder="Ej.: Portal de reservas para Estudio Nova" required></label>
+          <button class="btn" type="submit">Guardar idea <span class="arr">→</span></button>
+        </div>
+        <label class="field"><span>Cuéntala en pocas líneas (opcional)</span><textarea class="input" name="description" rows="2" maxlength="600" placeholder="¿Qué quieres lograr? ¿Para quién es?"></textarea></label>
+      </form>
+      ${seg}
+      <div class="idea-list" id="ideaList" style="margin-top:16px">${ideaListHTML()}</div>`;
+  }
+
+  /* ---------- trabajos ---------- */
+  function workCardHTML(w) {
+    const url = safeUrl(w.url);
+    const img = w.image_url && /^https?:\/\//i.test(w.image_url)
+      ? `<img class="work-img" src="${esc(w.image_url)}" alt="${esc(w.title)}" loading="lazy">`
+      : `<div class="work-ph" aria-hidden="true">${esc(String(w.category || 'R/DEV').slice(0, 12))}</div>`;
+    return `<article class="work-card card">
+      ${img}
+      <div class="work-meta"><span class="chip">${esc(w.category || 'Proyecto')}</span>${w.published ? '' : '<span class="chip chip--archivada">Oculto en la web</span>'}</div>
+      <h3 class="work-title">${esc(w.title)}</h3>
+      ${w.description ? `<p class="work-desc">${esc(w.description)}</p>` : ''}
+      <div class="work-meta">${url ? `<a class="sec-link" href="${esc(url)}" target="_blank" rel="noopener">Ver proyecto ↗</a>` : '<span class="hint">Trabajo de R/DEV</span>'}</div>
+    </article>`;
+  }
+
+  function viewTrabajos() {
+    const works = state.works || [];
+    const list = works.length
+      ? works.map(workCardHTML).join('')
+      : emptyHTML('Todavía no hay trabajos publicados', 'Cuando R/DEV publique un proyecto terminado, aparecerá aquí y en la web de /NEXO.');
+    return `<header class="view-head">
+        ${pathHTML('trabajos')}
+        <h1 class="view-title">Trabajos realizados.</h1>
+        <p class="view-sub">Proyectos reales que R/DEV ya puso en producción. Los publicados también se muestran en la web pública de /NEXO.</p>
+      </header>
+      <div class="works-grid">${list}</div>
+      ${isAdmin() ? '<div class="row" style="margin-top:18px"><a class="btn btn-ghost btn-sm" href="#/admin">Gestionar trabajos en Admin →</a></div>' : ''}`;
   }
 
   /* ---------- view: perfil / usuario ---------- */
@@ -769,6 +1025,7 @@
           <span class="hint">Se unió el ${esc(fmtDate(user.created_at))}</span>
           <div class="row">
             ${isMe && user.role === 'admin' ? '<a class="sec-link" href="#/admin">Abrir panel de admin →</a>' : ''}
+            ${isMe ? '<button class="btn btn-ghost btn-xs" type="button" data-action="password-open">Cambiar clave</button>' : ''}
             ${isMe ? '<button class="btn btn-ghost btn-xs" type="button" data-action="logout">Cerrar sesión</button>' : ''}
           </div>
         </div>
@@ -783,71 +1040,203 @@
     if (!isAdmin()) {
       return `<div class="gate-card card" style="margin:24px auto"><h1>Solo administradores.</h1><p>Esta sección es solo para el administrador de /NEXO.</p><a class="btn" href="#/inicio">Volver al inicio</a></div>`;
     }
-    const tab = state.admin.tab || 'resumen';
+    const ADMIN_TABS = ['resumen', 'pagos', 'chats', 'trabajos', 'ideas', 'usuarios', 'publicaciones', 'servicios'];
+    const tab = ADMIN_TABS.includes(state.admin.tab) ? state.admin.tab : 'resumen';
     const hires = state.admin.hires || [];
     const posts = state.admin.posts || [];
     const users = state.users || [];
-    const pend = hires.filter(h => h.status === 'pendiente').length;
+    const msgs = state.admin.messages || [];
+    const works = state.admin.works || [];
+    const ideas = state.admin.ideas || [];
+    const convUsers = [...new Set(msgs.map(m => m.user_id))];
+    const closed = hires.filter(h => h.payment_status === 'pagado').reduce((n, h) => n + (Number(h.price_usd) || 0), 0);
+    const due = hires.filter(h => (h.payment_status || 'pendiente') === 'pendiente').reduce((n, h) => n + (Number(h.price_usd) || 0), 0);
     const seg = `<div class="seg admin-tabs" role="tablist" aria-label="Secciones de administración">
-        ${[['resumen', 'Resumen'], ['contrataciones', `Contrataciones${hires.length ? ' (' + hires.length + ')' : ''}`], ['usuarios', `Usuarios (${users.length})`], ['publicaciones', `Publicaciones (${posts.length})`], ['servicios', 'Servicios']].map(([k, label]) =>
+        ${[['resumen', 'Resumen'], ['pagos', `Pagos${hires.length ? ' (' + hires.length + ')' : ''}`], ['chats', `Chats${convUsers.length ? ' (' + convUsers.length + ')' : ''}`], ['trabajos', `Trabajos${works.length ? ' (' + works.length + ')' : ''}`], ['ideas', `Ideas${ideas.length ? ' (' + ideas.length + ')' : ''}`], ['usuarios', `Usuarios (${users.length})`], ['publicaciones', `Publicaciones (${posts.length})`], ['servicios', 'Servicios']].map(([k, label]) =>
           `<button class="seg-btn ${tab === k ? 'is-on' : ''}" type="button" role="tab" aria-selected="${tab === k}" data-action="admin-tab" data-tab="${k}">${label}</button>`).join('')}
       </div>`;
     let body = '';
     if (tab === 'resumen') {
       const stats = [
-        ['Usuarios', users.length, 'registrados', 'usuarios'],
-        ['Publicaciones', posts.length, 'en el feed', 'publicaciones'],
-        ['Contrataciones', hires.length, 'solicitudes', 'contrataciones'],
-        ['Pendientes', pend, 'por atender', 'contrataciones']
-      ].map(([k, v, s, t]) => `<button class="stat" type="button" data-action="admin-tab" data-tab="${t}" style="text-align:left;cursor:pointer;font:inherit;color:inherit"><span class="stat-k">${k}</span><span class="stat-v${k === 'Pendientes' && v > 0 ? ' hot' : ''}">${v}</span><span class="stat-s">${s}</span></button>`).join('');
-      const recentHires = hires.slice(0, 4).map(h => {
+        ['Usuarios', users.length, 'registrados', 'usuarios', ''],
+        ['Pagos', hires.length, 'contrataciones', 'pagos', ''],
+        ['Cobrado', priceLabel(closed), 'confirmado', 'pagos', ' live'],
+        ['Por cobrar', priceLabel(due), 'pendiente', 'pagos', due > 0 ? ' hot' : '']
+      ].map(([k, v, s, t, cls]) => `<button class="stat" type="button" data-action="admin-tab" data-tab="${t}" style="text-align:left;cursor:pointer;font:inherit;color:inherit"><span class="stat-k">${k}</span><span class="stat-v${cls || ''}">${v}</span><span class="stat-s">${s}</span></button>`).join('');
+      const recentPays = hires.slice(0, 4).map(h => {
         const u = h.user || {};
-        const st = STATUS[h.status] || { label: h.status };
         const svc = serviceByCode(h.service_code);
-        return `<div class="mini-hire" style="cursor:default">
+        return `<button class="mini-hire" type="button" data-action="admin-tab" data-tab="pagos" style="width:100%;background:none;border:0;text-align:left;cursor:pointer;font:inherit;color:inherit">
           <div class="suggest-id"><span class="suggest-name">${esc(svc ? svc.name : h.service_code)} · <span style="color:var(--volt)">${priceLabel(h.price_usd)}</span></span><span class="suggest-handle">@${esc(u.username || '—')} · ${timeAgo(h.created_at)}</span></div>
-          <span class="chip chip--${esc(h.status)}">${esc(st.label)}</span>
-        </div>`;
-      }).join('') || '<p class="hint">Aún no hay contrataciones.</p>';
-      const recentPosts = posts.slice(0, 3).map(p => `<div class="mini-hire" style="cursor:default">
-          <div class="suggest-id"><span class="suggest-name">@${esc(p.author ? p.author.username : '—')}</span><span class="suggest-handle">${esc((p.content || '').slice(0, 70))}${(p.content || '').length > 70 ? '…' : ''}</span></div>
-          <span class="hint">${timeAgo(p.created_at)}</span>
-        </div>`).join('') || '<p class="hint">Sin publicaciones todavía.</p>';
+          ${payChipHTML(h.payment_status)}
+        </button>`;
+      }).join('') || '<p class="hint">Aún no hay pagos registrados.</p>';
+      const convRows = convUsers.slice(0, 4).map(uid => {
+        const list = msgs.filter(m => m.user_id === uid);
+        const last = list[list.length - 1];
+        const u = (last && last.user) || users.find(x => x.id === uid) || {};
+        return `<button class="mini-hire" type="button" data-action="admin-tab" data-tab="chats" style="width:100%;background:none;border:0;text-align:left;cursor:pointer;font:inherit;color:inherit">
+          <div class="suggest-id"><span class="suggest-name">@${esc(u.username || 'usuario')}</span><span class="suggest-handle">${esc((last.content || '').slice(0, 48))}${(last.content || '').length > 48 ? '…' : ''}</span></div>
+          <span class="conv-count">${list.length}</span>
+        </button>`;
+      }).join('') || '<p class="hint">Sin chats con KAI todavía.</p>';
+      const ideaRows = ideas.slice(0, 4).map(x => {
+        const st = IDEA_STATUS[x.status] || { label: x.status };
+        return `<button class="mini-hire" type="button" data-action="admin-tab" data-tab="ideas" style="width:100%;background:none;border:0;text-align:left;cursor:pointer;font:inherit;color:inherit">
+          <div class="suggest-id"><span class="suggest-name">${esc(x.title)}</span><span class="suggest-handle">@${esc(x.author ? x.author.username : '—')} · ${timeAgo(x.created_at)}</span></div>
+          <span class="chip chip--${esc(x.status)}">${esc(st.label)}</span>
+        </button>`;
+      }).join('') || '<p class="hint">Sin ideas todavía.</p>';
       body = `<div class="stat-grid" style="margin-bottom:18px">${stats}</div>
         <div class="dash-grid">
-          <section class="card sec">
-            <div class="sec-head" style="margin-bottom:2px"><h2 class="sec-title">Contrataciones recientes</h2><button class="sec-link" type="button" data-action="admin-tab" data-tab="contrataciones" style="background:none;border:0;cursor:pointer;padding:0;font:inherit;font-family:var(--mono);font-size:.56rem;letter-spacing:.07em;text-transform:uppercase;color:var(--volt)">Gestionar →</button></div>
-            ${recentHires}
-          </section>
-          <section class="card sec">
-            <div class="sec-head" style="margin-bottom:2px"><h2 class="sec-title">Últimas publicaciones</h2><button class="sec-link" type="button" data-action="admin-tab" data-tab="publicaciones" style="background:none;border:0;cursor:pointer;padding:0;font:inherit;font-family:var(--mono);font-size:.56rem;letter-spacing:.07em;text-transform:uppercase;color:var(--volt)">Moderar →</button></div>
-            ${recentPosts}
-          </section>
+          <div class="stack">
+            <section class="card sec">
+              <div class="sec-head" style="margin-bottom:2px"><h2 class="sec-title">Pagos recientes</h2><button class="sec-link" type="button" data-action="admin-tab" data-tab="pagos" style="background:none;border:0;cursor:pointer;padding:0;font:inherit;font-family:var(--mono);font-size:.56rem;letter-spacing:.07em;text-transform:uppercase;color:var(--volt)">Gestionar →</button></div>
+              ${recentPays}
+            </section>
+            <section class="card sec">
+              <div class="sec-head" style="margin-bottom:2px"><h2 class="sec-title">Últimas publicaciones</h2><button class="sec-link" type="button" data-action="admin-tab" data-tab="publicaciones" style="background:none;border:0;cursor:pointer;padding:0;font:inherit;font-family:var(--mono);font-size:.56rem;letter-spacing:.07em;text-transform:uppercase;color:var(--volt)">Moderar →</button></div>
+              ${posts.slice(0, 3).map(p => `<div class="mini-hire" style="cursor:default"><div class="suggest-id"><span class="suggest-name">@${esc(p.author ? p.author.username : '—')}</span><span class="suggest-handle">${esc((p.content || '').slice(0, 70))}${(p.content || '').length > 70 ? '…' : ''}</span></div><span class="hint">${timeAgo(p.created_at)}</span></div>`).join('') || '<p class="hint">Sin publicaciones todavía.</p>'}
+            </section>
+          </div>
+          <aside class="stack">
+            <section class="card sec">
+              <div class="sec-head" style="margin-bottom:2px"><h2 class="sec-title">Chats con KAI</h2><button class="sec-link" type="button" data-action="admin-tab" data-tab="chats" style="background:none;border:0;cursor:pointer;padding:0;font:inherit;font-family:var(--mono);font-size:.56rem;letter-spacing:.07em;text-transform:uppercase;color:var(--volt)">Responder →</button></div>
+              ${convRows}
+            </section>
+            <section class="card sec">
+              <div class="sec-head" style="margin-bottom:2px"><h2 class="sec-title">Ideas recientes</h2><button class="sec-link" type="button" data-action="admin-tab" data-tab="ideas" style="background:none;border:0;cursor:pointer;padding:0;font:inherit;font-family:var(--mono);font-size:.56rem;letter-spacing:.07em;text-transform:uppercase;color:var(--volt)">Organizar →</button></div>
+              ${ideaRows}
+            </section>
+          </aside>
         </div>
-        <p class="hint" style="margin-top:18px">Administrador único: @${esc(state.me.username)}. Como admin también tienes todas las funciones de un usuario normal: publicar, seguir, dar me gusta y contratar.</p>`;
-    } else if (tab === 'contrataciones') {
-      body = hires.length ? `<div class="stack">${hires.map(h => {
+        <p class="hint" style="margin-top:18px">Administrador único: @${esc(state.me.username)}. Como admin también tienes todas las funciones de un usuario normal: publicar, seguir, dar me gusta, contratar y hablar con KAI.</p>`;
+    } else if (tab === 'pagos') {
+      const sum = (arr) => arr.reduce((n, h) => n + (Number(h.price_usd) || 0), 0);
+      const paid = hires.filter(h => h.payment_status === 'pagado');
+      const pend = hires.filter(h => (h.payment_status || 'pendiente') === 'pendiente');
+      const refunded = hires.filter(h => h.payment_status === 'reembolsado');
+      const pills = `<div class="pay-summary">
+          <div class="pay-pill live"><span>Cobrado</span><b>${priceLabel(sum(paid))}</b></div>
+          <div class="pay-pill hot"><span>Por cobrar</span><b>${priceLabel(sum(pend))}</b></div>
+          <div class="pay-pill"><span>Reembolsado</span><b>${priceLabel(sum(refunded))}</b></div>
+          <div class="pay-pill"><span>Servicios</span><b>${hires.length}</b></div>
+        </div>`;
+      body = hires.length ? pills + `<div class="stack">${hires.map(h => {
         const u = h.user || {};
-        const st = STATUS[h.status] || { label: h.status };
         const svc = serviceByCode(h.service_code);
+        const st = STATUS[h.status] || { label: h.status };
         return `<form class="admin-hire card" data-admin-hire="${esc(h.id)}">
           <div class="admin-hire-top">
             <div>
-              <span class="mono">rdev/hire/${esc(h.id.slice(0, 8))} · ${esc(fmtDate(h.created_at))}</span>
+              <span class="mono">rdev/pago/${esc(h.id.slice(0, 8))} · ${esc(fmtDate(h.created_at))}</span>
               <h3>${esc(svc ? svc.name : h.service_code)} <b>${priceLabel(h.price_usd)} USD</b> <span class="hint" style="text-transform:uppercase">${esc(h.period)}</span></h3>
               <p class="hint">Cliente: <a class="link-volt" href="#/u/${esc(u.username || '')}">@${esc(u.username || '—')}</a> · ${esc(u.display_name || '')}</p>
               ${h.business_name ? `<p style="font-size:.9rem;color:var(--soft);margin-top:5px">Negocio: <b>${esc(h.business_name)}</b></p>` : ''}
               ${h.notes ? `<div class="hire-notes" style="margin-top:8px">${esc(h.notes)}</div>` : ''}
             </div>
-            <span class="chip chip--${esc(h.status)}">${esc(st.label)}</span>
+            <div class="hire-badges"><span class="chip chip--${esc(h.status)}">${esc(st.label)}</span>${payChipHTML(h.payment_status)}</div>
           </div>
-          <div class="admin-hire-form">
-            <label class="field"><span>Estado</span><select class="input" name="status">${STATUS_ORDER.map(k => `<option value="${k}"${h.status === k ? ' selected' : ''}>${STATUS[k].label}</option>`).join('')}</select></label>
-            <label class="field grow"><span>Nota para el cliente</span><input class="input" name="admin_note" maxlength="600" value="${esc(h.admin_note || '')}" placeholder="Ej.: Te escribo por Instagram para coordinar el pago"></label>
-            <button class="btn btn-sm" type="submit">Guardar</button>
+          <div class="admin-hire-grid">
+            <label class="field"><span>Estado del servicio</span><select class="input" name="status">${STATUS_ORDER.map(k => `<option value="${k}"${h.status === k ? ' selected' : ''}>${STATUS[k].label}</option>`).join('')}</select></label>
+            <label class="field"><span>Estado del pago</span><select class="input" name="payment_status">${PAY_ORDER.map(k => `<option value="${k}"${(h.payment_status || 'pendiente') === k ? ' selected' : ''}>${PAY_STATUS[k].label}</option>`).join('')}</select></label>
+            <label class="field"><span>Método de pago</span><input class="input" name="payment_method" maxlength="60" value="${esc(h.payment_method || '')}" placeholder="Pago Móvil, Zelle, Binance…"></label>
+            <label class="field"><span>Pagado el</span><input class="input" value="${esc(h.paid_at ? fmtDate(h.paid_at) : '—')}" disabled></label>
+            <label class="field span2"><span>Enlace de entrega</span><input class="input" name="delivery_url" maxlength="500" value="${esc(h.delivery_url || '')}" placeholder="https://… (web, carpeta o archivo)"></label>
+            <label class="field span2"><span>Nota de entrega</span><input class="input" name="delivery_note" maxlength="600" value="${esc(h.delivery_note || '')}" placeholder="Ej.: Tu web ya está publicada. Aquí tienes el enlace y los accesos."></label>
+            <label class="field span4"><span>Nota para el cliente</span><input class="input" name="admin_note" maxlength="600" value="${esc(h.admin_note || '')}" placeholder="Ej.: Pago confirmado. Arrancamos con el diseño esta semana."></label>
+            <div class="span4 row" style="justify-content:space-between"><span class="hint">El cliente ve el pago, la entrega y tus notas en “Mis contrataciones”.</span><button class="btn btn-sm" type="submit">Guardar cambios</button></div>
           </div>
         </form>`;
-      }).join('')}</div>` : '<div class="admin-empty">Aún no hay contrataciones. Cuando alguien contrate a KAI, aparecerá aquí para que cambies su estado.</div>';
+      }).join('')}</div>` : '<div class="admin-empty">Aún no hay pagos ni contrataciones. Cuando alguien contrate a KAI, aparecerá aquí para que registres su pago y su entrega.</div>';
+    } else if (tab === 'chats') {
+      const settings = `<form class="card admin-settings" data-kai-settings>
+          <label class="field"><span>Mensaje de KAI para todos (lo define el jefe)</span><input class="input" name="announcement" maxlength="300" value="${esc(state.admin.announcement || '')}" placeholder="Ej.: Esta semana las webs tienen prioridad de entrega."></label>
+          <button class="btn btn-sm" type="submit">Publicar mensaje</button>
+        </form>`;
+      if (!convUsers.length) {
+        body = settings + '<div class="admin-empty">Aún no hay chats con KAI. Cuando alguien le escriba desde su cuenta, verás la conversación aquí y podrás responder como KAI.</div>';
+      } else {
+        if (!state.admin.chatUser || !convUsers.includes(state.admin.chatUser)) state.admin.chatUser = convUsers[0];
+        const activeId = state.admin.chatUser;
+        const convList = convUsers.map(uid => {
+          const list = msgs.filter(m => m.user_id === uid);
+          const last = list[list.length - 1];
+          const u = (last && last.user) || users.find(x => x.id === uid) || { username: 'usuario' };
+          return `<button class="conv-btn ${uid === activeId ? 'is-on' : ''}" type="button" data-action="admin-chat-open" data-user="${esc(uid)}">
+            ${avatarHTML(u, 'avatar--sm')}
+            <span class="conv-id"><span class="conv-name">${esc(u.display_name || u.username)}</span><span class="conv-last">${esc((last && last.content) || '')}</span></span>
+            <span class="conv-count">${list.length}</span>
+          </button>`;
+        }).join('');
+        const thread = msgs.filter(m => m.user_id === activeId);
+        const activeUser = (thread[0] && thread[0].user) || users.find(x => x.id === activeId) || { username: 'usuario' };
+        body = settings + `<div class="admin-chat-grid">
+          <div><p class="hint" style="margin-bottom:8px">Conversaciones (${convUsers.length})</p><div class="conv-list">${convList}</div></div>
+          <section class="chat-card card">
+            <div class="chat-head">
+              ${avatarHTML(activeUser, 'avatar--sm')}
+              <div class="chat-head-id"><h2>@${esc(activeUser.username)}</h2><span class="chat-status">Canal con KAI · ${thread.length} mensajes</span></div>
+              <a class="sec-link" style="margin-left:auto" href="#/u/${esc(activeUser.username)}">Ver perfil →</a>
+            </div>
+            <div class="chat-thread" id="adminChatThread" style="max-height:min(48dvh,480px)">${thread.map(m => messageHTML(m, { adminView: true, username: activeUser.username })).join('')}</div>
+            <form class="chat-form" data-admin-reply="${esc(activeId)}" autocomplete="off">
+              <textarea class="input" name="content" rows="1" maxlength="1000" placeholder="Responder como KAI (se verá como KAI · R/DEV)…" aria-label="Respuesta como KAI" required></textarea>
+              <button class="btn" type="submit">Enviar <span class="arr">→</span></button>
+            </form>
+          </section>
+        </div>`;
+      }
+    } else if (tab === 'trabajos') {
+      const workForm = (w, isNew) => `<form class="admin-work card" data-admin-work="${isNew ? '' : esc(w.id)}" autocomplete="off">
+          <div class="admin-hire-top">
+            <div>
+              <span class="mono">${isNew ? 'rdev/trabajo/nuevo' : 'rdev/trabajo/' + esc(String(w.id).slice(0, 8))}</span>
+              <h3 style="font-size:1rem;font-weight:700;margin:3px 0 0">${isNew ? 'Nuevo trabajo' : esc(w.title)}</h3>
+            </div>
+            ${isNew ? '' : `<span class="row">${w.published ? '<span class="chip chip--live">Visible en la web</span>' : '<span class="chip chip--archivada">Oculto</span>'}</span>`}
+          </div>
+          <div class="admin-hire-grid">
+            <label class="field span2"><span>Título</span><input class="input" name="title" maxlength="120" value="${esc(w.title || '')}" placeholder="Ej.: Panel de reservas para Estudio Nova" required></label>
+            <label class="field"><span>Categoría</span><input class="input" name="category" maxlength="40" value="${esc(w.category || 'Web')}" placeholder="Web, Plataforma, App…"></label>
+            <label class="field"><span>Orden</span><input class="input" name="sort" type="number" step="1" value="${esc(Number(w.sort) || 0)}"></label>
+            <label class="field span2"><span>Descripción corta</span><textarea class="input" name="description" maxlength="600" placeholder="Qué hace y qué problema resuelve.">${esc(w.description || '')}</textarea></label>
+            <label class="field span2"><span>Enlace del proyecto (opcional)</span><input class="input" name="url" maxlength="500" value="${esc(w.url || '')}" placeholder="https://…"></label>
+            <label class="field span2"><span>URL de imagen (opcional)</span><input class="input" name="image_url" maxlength="800" value="${esc(w.image_url || '')}" placeholder="https://… o sube una abajo"></label>
+            <label class="field span2"><span>Subir imagen (JPG, PNG o WEBP · máx. 2 MB)</span><input class="input" type="file" name="image" accept="image/jpeg,image/png,image/webp"></label>
+            <label class="field span2" style="justify-items:start"><span>Visible en la web pública</span><span class="row" style="min-height:46px"><input type="checkbox" name="published" ${isNew || w.published ? 'checked' : ''} style="width:20px;height:20px;accent-color:var(--volt)"><span class="hint" style="color:var(--soft)">Publicado</span></span></label>
+            ${w.image_url ? `<div class="span4"><img class="work-thumb" src="${esc(w.image_url)}" alt=""></div>` : ''}
+            <div class="span4 row" style="justify-content:space-between">
+              <span class="hint">${isNew ? 'Al guardar aparece en la app y, si está publicado, en la web pública de /NEXO.' : 'Los cambios se reflejan al recargar la app y la web pública.'}</span>
+              <span class="row">${isNew ? '' : `<button class="post-del" type="button" data-action="admin-work-del" data-work="${esc(w.id)}">Eliminar</button>`}<button class="btn btn-sm" type="submit">${isNew ? 'Agregar trabajo' : 'Guardar'}</button></span>
+            </div>
+          </div>
+        </form>`;
+      body = `<div class="stack">
+        ${workForm({ category: 'Web', sort: works.length ? Math.max(...works.map(x => Number(x.sort) || 0)) + 1 : 1 }, true)}
+        ${works.length ? works.map(w => workForm(w, false)).join('') : '<div class="admin-empty">Aún no hay trabajos. Agrega el primero arriba.</div>'}
+      </div>`;
+    } else if (tab === 'ideas') {
+      body = ideas.length ? `<div class="stack">${ideas.map(x => {
+        const a = x.author || {};
+        const st = IDEA_STATUS[x.status] || { label: x.status };
+        return `<form class="admin-idea card" data-admin-idea="${esc(x.id)}">
+          <div class="admin-hire-top">
+            <div>
+              <span class="mono">rdev/idea/${esc(x.id.slice(0, 8))} · ${esc(fmtDate(x.created_at))} · <a class="link-volt" href="#/u/${esc(a.username || '')}">@${esc(a.username || '—')}</a></span>
+              <h3 style="font-size:1rem;font-weight:700;margin:4px 0 0">${esc(x.title)}</h3>
+              ${x.description ? `<p style="font-size:.9rem;color:var(--soft);margin-top:6px;line-height:1.5;white-space:pre-wrap">${esc(x.description)}</p>` : ''}
+            </div>
+            <span class="chip chip--${esc(x.status)}">${esc(st.label)}</span>
+          </div>
+          <div class="admin-idea-form">
+            <label class="field"><span>Estado</span><select class="input" name="status">${IDEA_ORDER.map(k => `<option value="${k}"${x.status === k ? ' selected' : ''}>${IDEA_STATUS[k].label}</option>`).join('')}</select></label>
+            <label class="field grow"><span>Nota para el autor</span><input class="input" name="admin_note" maxlength="600" value="${esc(x.admin_note || '')}" placeholder="Ej.: Buena idea. La revisamos esta semana."></label>
+            <button class="btn btn-sm" type="submit">Guardar</button>
+            <button class="post-del" type="button" data-action="admin-idea-del" data-idea="${esc(x.id)}">Eliminar</button>
+          </div>
+        </form>`;
+      }).join('')}</div>` : '<div class="admin-empty">Aún no hay ideas. Cuando alguien registre una, aparecerá aquí para que le cambies el estado y le dejes una nota.</div>';
     } else if (tab === 'usuarios') {
       body = users.length ? `<div class="stack">${users.map(u => `<div class="admin-user card">
           ${avatarHTML(u)}
@@ -897,8 +1286,8 @@
     }
     return `<header class="view-head">
         ${pathHTML('admin')}
-        <h1 class="view-title">Panel de administrador.</h1>
-        <p class="view-sub">Solo @${esc(state.me.username)}. Gestiona contrataciones, usuarios y publicaciones. Tu cuenta también funciona como la de cualquier usuario.</p>
+        <h1 class="view-title">Centro de mando.</h1>
+        <p class="view-sub">Solo @${esc(state.me.username)}. Controla pagos y entregas, chats con KAI, trabajos, ideas, usuarios y servicios de /NEXO. Tu cuenta también funciona como la de cualquier usuario.</p>
       </header>
       ${seg}
       ${body}`;
@@ -917,6 +1306,61 @@
     state.lastHire = null;
   }
 
+  function openPasswordModal() {
+    openModal(`<div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+      <button class="modal-x" type="button" data-action="modal-close" aria-label="Cerrar">×</button>
+      ${pathHTML('clave')}
+      <h2 class="modal-title" id="pwTitle">Cambiar clave.</h2>
+      <p class="modal-desc">Actualiza la clave de acceso a tu cuenta. Necesitas tu clave actual para confirmar.</p>
+      <form class="form-grid" id="form-password" novalidate>
+        <label class="field"><span>Clave actual</span><input class="input" name="current" type="password" autocomplete="current-password" required></label>
+        <label class="field"><span>Nueva clave (mínimo 6)</span><input class="input" name="next" type="password" autocomplete="new-password" minlength="6" required></label>
+        <label class="field"><span>Repite la nueva clave</span><input class="input" name="next2" type="password" autocomplete="new-password" minlength="6" required></label>
+        <div id="pwMsgSlot"></div>
+        <div class="modal-actions">
+          <button class="btn" type="submit">Guardar nueva clave <span class="arr">→</span></button>
+          <button class="btn btn-ghost" type="button" data-action="modal-close">Cancelar</button>
+        </div>
+      </form>
+    </div>`);
+    const first = $('#form-password input');
+    if (first) setTimeout(() => { try { first.focus(); } catch (e) {} }, 60);
+  }
+
+  function setPwMsg(msg) {
+    const el = $('#pwMsgSlot');
+    if (el) el.innerHTML = msg ? `<p class="form-err" role="alert">${esc(msg)}</p>` : '';
+  }
+
+  async function submitPassword(form) {
+    const fd = new FormData(form);
+    const current = String(fd.get('current') || '');
+    const next = String(fd.get('next') || '');
+    const next2 = String(fd.get('next2') || '');
+    if (!current || !next) { setPwMsg('Completa los tres campos.'); return; }
+    if (next.length < 6) { setPwMsg('La nueva clave debe tener al menos 6 caracteres.'); return; }
+    if (next !== next2) { setPwMsg('Las nuevas claves no coinciden.'); return; }
+    if (next === current) { setPwMsg('La nueva clave debe ser diferente a la actual.'); return; }
+    const email = state.me && state.session && state.session.user ? state.session.user.email : '';
+    if (!email) { setPwMsg('No pudimos identificar tu cuenta. Vuelve a iniciar sesión.'); return; }
+    const btn = form.querySelector('button[type=submit]');
+    if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
+    const reauth = await sb.auth.signInWithPassword({ email, password: current });
+    if (reauth.error) {
+      if (btn) { btn.disabled = false; btn.innerHTML = 'Guardar nueva clave <span class="arr">→</span>'; }
+      setPwMsg('La clave actual no es correcta.');
+      return;
+    }
+    const upd = await sb.auth.updateUser({ password: next });
+    if (upd.error) {
+      if (btn) { btn.disabled = false; btn.innerHTML = 'Guardar nueva clave <span class="arr">→</span>'; }
+      setPwMsg(friendlyAuthError(upd.error, 'password'));
+      return;
+    }
+    closeModal();
+    toast('Clave actualizada. Úsala en tu próximo inicio de sesión.');
+  }
+
   async function openHireModal(code) {
     if (!state.me) { state.pendingService = code; renderAuth(); return; }
     if (!state.services.length) await loadServices();
@@ -931,9 +1375,9 @@
       <p class="modal-desc">${esc(s.description)}</p>
       <ul class="dlg-list">${feats.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
       <form class="form-grid" id="form-hire" data-service="${esc(s.code)}" autocomplete="off">
-        <label class="field"><span>Nombre de tu negocio (opcional)</span><input class="input" name="business_name" maxlength="120" placeholder="Ej.: Panadería La Esquina"></label>
+        <label class="field"><span>Nombre de tu negocio (opcional)</span><input class="input" name="business_name" maxlength="120" placeholder="Ej.: Estudio Nova"></label>
         <label class="field"><span>¿Qué necesitas? (opcional)</span><textarea class="input" name="notes" rows="3" maxlength="800" placeholder="Cuéntale a KAI lo que tienes en mente…"></textarea></label>
-        <p class="hint">Sin pago en línea por ahora: tu solicitud queda registrada en tu cuenta y R/DEV te escribe por Instagram (${esc(CFG.IG_HANDLE)}) para coordinar el pago y el arranque.</p>
+        <p class="hint">Sin pago en línea por ahora: tu solicitud queda registrada en tu cuenta y R/DEV te escribe por Instagram (${esc(CFG.IG_HANDLE)}) para coordinar el pago y el arranque. Cuando se confirme, verás tu pago y tu entrega en “Mis contrataciones”.</p>
         <div class="modal-actions">
           <button class="btn" type="submit">Enviar solicitud a R/DEV <span class="arr">→</span></button>
           <button class="btn btn-ghost" type="button" data-action="modal-close">Cancelar</button>
@@ -975,10 +1419,11 @@
         <p class="modal-desc">KAI ya registró tu solicitud de <b>${esc(svc.name)}</b> (${priceLabel(data.price_usd)} USD · ${esc(data.period)}) en tu cuenta. R/DEV te escribe por Instagram para coordinar el pago y el arranque.</p>
         <div class="hire-summary">${esc(msg)}</div>
         <div class="modal-actions">
-          <button class="btn" type="button" data-action="copy-ig">Copiar resumen y abrir Instagram <span class="arr">→</span></button>
+          <a class="btn" href="#/kai" data-action="modal-go">Hablar con KAI ahora <span class="arr">→</span></a>
+          <button class="btn btn-ghost" type="button" data-action="copy-ig">Copiar resumen y abrir Instagram</button>
           <a class="btn btn-ghost" href="#/contrataciones" data-action="modal-go">Ver mis contrataciones</a>
         </div>
-        <p class="hint">También puedes seguir usando /NEXO normalmente. El estado de tu contratación cambia desde el panel de R/DEV.</p>
+        <p class="hint">Cuando R/DEV confirme tu pago y tu entrega, lo verás actualizado en “Mis contrataciones”. KAI te orienta mientras tanto desde el chat.</p>
       </div>
     </div>`);
   }
@@ -1044,20 +1489,273 @@
     const id = form.dataset.adminHire;
     const fd = new FormData(form);
     const status = String(fd.get('status') || 'pendiente');
+    const payment_status = String(fd.get('payment_status') || 'pendiente');
+    const payment_method = String(fd.get('payment_method') || '').trim();
+    let delivery_url = String(fd.get('delivery_url') || '').trim();
+    if (delivery_url && !/^https?:\/\//i.test(delivery_url)) delivery_url = 'https://' + delivery_url;
+    if (delivery_url && !safeUrl(delivery_url)) { toast('El enlace de entrega debe ser una URL http(s) válida.'); return; }
+    const delivery_note = String(fd.get('delivery_note') || '').trim();
     const admin_note = String(fd.get('admin_note') || '').trim();
+    if (!STATUS[status] || !PAY_STATUS[payment_status]) { toast('Estado no válido.'); return; }
     const btn = form.querySelector('button[type=submit]');
     if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
-    const { data, error } = await sb.from('hires').update({ status, admin_note }).eq('id', id).select('*').single();
+    const { data, error } = await sb.from('hires').update({ status, payment_status, payment_method, delivery_url, delivery_note, admin_note }).eq('id', id).select('*').single();
     if (error) {
-      if (btn) { btn.disabled = false; btn.textContent = 'Guardar'; }
+      if (btn) { btn.disabled = false; btn.textContent = 'Guardar cambios'; }
       toast('No se pudo guardar: ' + error.message);
       return;
     }
-    const h = state.admin.hires.find(x => x.id === id);
-    if (h) { h.status = data.status; h.admin_note = data.admin_note; h.updated_at = data.updated_at; }
-    const mine = state.hires.find(x => x.id === id);
-    if (mine) { mine.status = data.status; mine.admin_note = data.admin_note; mine.updated_at = data.updated_at; }
-    toast('Contratación actualizada.');
+    const fields = ['status', 'payment_status', 'payment_method', 'delivery_url', 'delivery_note', 'admin_note', 'paid_at', 'updated_at'];
+    for (const list of [state.admin.hires, state.hires]) {
+      const item = list.find(x => x.id === id);
+      if (item) fields.forEach(k => { item[k] = data[k]; });
+    }
+    toast('Pago y entrega actualizados.');
+    renderShell();
+  }
+
+  async function submitKaiSettings(form) {
+    const fd = new FormData(form);
+    const announcement = String(fd.get('announcement') || '').trim();
+    const btn = form.querySelector('button[type=submit]');
+    if (btn) { btn.disabled = true; btn.textContent = 'Publicando…'; }
+    const { data, error } = await sb.from('kai_settings').update({ announcement }).eq('id', 1).select('announcement').single();
+    if (error) {
+      if (btn) { btn.disabled = false; btn.textContent = 'Publicar mensaje'; }
+      toast('No se pudo guardar: ' + error.message);
+      return;
+    }
+    state.admin.announcement = data.announcement || '';
+    state.kai.announcement = data.announcement || '';
+    toast(announcement ? 'Mensaje de KAI actualizado para todos.' : 'Mensaje de KAI borrado.');
+    renderShell();
+  }
+
+  /* ---------- KAI chat actions ---------- */
+  function kaiReply(text) {
+    const t = String(text || '').toLowerCase();
+    const svc = (code) => state.services.find(s => s.code === code) || null;
+    const w = svc('web') || { price_usd: 30, period: 'pago único' };
+    const b = svc('brand') || { price_usd: 15, period: 'pago único' };
+    const a = svc('assistant') || { price_usd: 5, period: 'al mes' };
+    const priceList = `Web ${priceLabel(w.price_usd)} (${w.period}) · Branding ${priceLabel(b.price_usd)} (${b.period}) · Asistente ${priceLabel(a.price_usd)} ${a.period}.`;
+    if (/(c[oó]mo se paga|pagar|pago|transferencia|zelle|pago m[oó]vil|binance|efectivo|tarjeta)/.test(t)) {
+      return `El pago se coordina con R/DEV por Instagram (${CFG.IG_HANDLE}): por ahora no hay cobro en línea. Cuando R/DEV lo confirme, lo verás como “Pagado” en Mis contrataciones.`;
+    }
+    if (/(entrega|entregar|plazo|tiempo|cu[aá]ndo|cuando est[eé]|lista)/.test(t)) {
+      return `Cada servicio se entrega dentro de tu cuenta: cuando esté listo, verás el enlace y la nota de entrega en Mis contrataciones. El tiempo depende del servicio y lo coordina R/DEV contigo.`;
+    }
+    if (/(idea|ideas|proyecto nuevo|se[nñ]al)/.test(t)) {
+      return `Registra tu idea en la sección Ideas: le pones título y una descripción corta, y R/DEV la revisa y le cambia el estado (nueva, revisando, aprobada, en marcha, lista o archivada).`;
+    }
+    if (/(trabajo|portafolio|ejemplo|proyectos|casos)/.test(t)) {
+      return `En Trabajos puedes ver proyectos reales ya desplegados por R/DEV. Los publicados también aparecen en la web pública de /NEXO.`;
+    }
+    if (/(cu[aá]nto|precio|precios|cuesta|costo|cobran|vale|tarifa)/.test(t)) {
+      return `Estos son los servicios de KAI: ${priceList} Los precios están en dólares (USD).`;
+    }
+    if (/(web|p[aá]gina|pagina|sitio|landing)/.test(t)) {
+      return `La Creación de una web cuesta ${priceLabel(w.price_usd)} (${w.period}): diseño con tu marca, versión para teléfono y escritorio, y publicada en internet. Puedes activarla desde Servicios → Contratar.`;
+    }
+    if (/(branding|marca|logo|colores|tipograf[ií]a|manual de marca)/.test(t)) {
+      return `El Manual de marca + branding completo cuesta ${priceLabel(b.price_usd)} (${b.period}): incluye logo, colores, tipografías y una guía para usar tu marca en redes y web.`;
+    }
+    if (/(asistente|mensual|suscripci[oó]n|plan|mes a mes|cada mes)/.test(t)) {
+      return `El Asistente virtual cuesta ${priceLabel(a.price_usd)} ${a.period}: KAI edita tu página web y te da consejos cada mes. Puedes activarlo desde Servicios → Contratar.`;
+    }
+    if (/(servicio|servicios|conviene|recomiendas|quiero|necesito|ayuda)/.test(t)) {
+      return `Trabajamos tres servicios: ${priceList} Cuéntame si necesitas presencia en internet, una marca más sólida o acompañamiento mensual, y te digo por dónde empezar.`;
+    }
+    if (/(hola|buenas|hey|saludos|buenos d[ií]as|buenas tardes|buenas noches)/.test(t)) {
+      return `¡Hola! Soy KAI, tu agente en /NEXO. Puedo orientarte con tu web, tu marca o tu asistente virtual, y explicarte el pago y la entrega. ¿Qué necesita tu negocio ahora?`;
+    }
+    if (/(gracias|genial|perfecto|excelente|buen[ií]simo)/.test(t)) {
+      return `¡Con gusto! Cuando quieras seguimos. Si ya sabes qué necesitas, entra a Servicios y envía tu solicitud; si tienes dudas, aquí estoy.`;
+    }
+    return `Te leo. Cuéntame si buscas una web, branding o un asistente virtual, o si quieres registrar una idea. Si necesitas algo puntual, R/DEV también puede responderte por aquí.`;
+  }
+
+  async function sendKaiMessage(text) {
+    const content = String(text || '').trim();
+    if (!content || state.kai.busy) return;
+    if (content.length > 1000) { toast('El mensaje es demasiado largo (máx. 1000 caracteres).'); return; }
+    state.kai.busy = true;
+    const form = $('#form-kai');
+    const btn = form ? form.querySelector('button[type=submit]') : null;
+    if (btn) { btn.disabled = true; btn.textContent = 'Enviando…'; }
+    const ins = await sb.from('messages').insert({ user_id: state.me.id, sender: 'user', content });
+    if (ins.error) {
+      state.kai.busy = false;
+      if (btn) { btn.disabled = false; btn.innerHTML = 'Enviar <span class="arr">→</span>'; }
+      toast('No se pudo enviar: ' + ins.error.message);
+      return;
+    }
+    const replyText = kaiReply(content);
+    const rp = await sb.rpc('kai_say', { p_content: replyText });
+    state.kai.busy = false;
+    if (rp.error) toast('KAI recibió tu mensaje, pero no pudo responder al instante.');
+    await loadKaiChat();
+    renderShell();
+    const input = $('#form-kai textarea');
+    if (input) { try { input.focus(); } catch (e) {} }
+  }
+
+  async function submitKaiMessage(form) {
+    const ta = form.querySelector('textarea[name=content]');
+    const content = String((ta && ta.value) || '').trim();
+    if (!content) { toast('Escribe un mensaje para KAI.'); if (ta) ta.focus(); return; }
+    if (ta) ta.value = '';
+    await sendKaiMessage(content);
+  }
+
+  async function submitAdminReply(form) {
+    const userId = form.dataset.adminReply;
+    const ta = form.querySelector('textarea[name=content]');
+    const content = String((ta && ta.value) || '').trim();
+    if (!content) { toast('Escribe la respuesta.'); return; }
+    const btn = form.querySelector('button[type=submit]');
+    if (btn) { btn.disabled = true; btn.textContent = 'Enviando…'; }
+    const { data, error } = await sb.from('messages').insert({ user_id: userId, sender: 'kai', content, by_admin: true }).select('*').single();
+    if (error) {
+      if (btn) { btn.disabled = false; btn.innerHTML = 'Enviar <span class="arr">→</span>'; }
+      toast('No se pudo enviar: ' + error.message);
+      return;
+    }
+    const u = state.users.find(x => x.id === userId) || null;
+    state.admin.messages.push({ ...data, user: u });
+    if (state.me && userId === state.me.id) state.kai.messages.push(data);
+    toast('Respuesta enviada como KAI · R/DEV.');
+    renderShell();
+  }
+
+  /* ---------- ideas actions ---------- */
+  async function submitIdea(form) {
+    const fd = new FormData(form);
+    const title = String(fd.get('title') || '').trim();
+    const description = String(fd.get('description') || '').trim();
+    if (title.length < 2) { toast('Escribe un título para tu idea.'); return; }
+    const btn = form.querySelector('button[type=submit]');
+    if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
+    const { error } = await sb.from('ideas').insert({ author_id: state.me.id, title, description });
+    if (error) {
+      if (btn) { btn.disabled = false; btn.innerHTML = 'Guardar idea <span class="arr">→</span>'; }
+      toast('No se pudo guardar la idea: ' + error.message);
+      return;
+    }
+    await loadIdeas();
+    toast('Idea registrada. R/DEV la revisa y le cambia el estado.');
+    renderShell();
+  }
+
+  async function deleteIdea(id, btn) {
+    if (!id) return;
+    if (!window.confirm('¿Eliminar esta idea? No se puede deshacer.')) return;
+    btn.disabled = true;
+    const { error } = await sb.from('ideas').delete().eq('id', id);
+    if (error) { btn.disabled = false; toast('No se pudo eliminar: ' + error.message); return; }
+    await loadIdeas();
+    toast('Idea eliminada.');
+    renderShell();
+  }
+
+  async function submitAdminIdea(form) {
+    const id = form.dataset.adminIdea;
+    const fd = new FormData(form);
+    const status = String(fd.get('status') || 'nueva');
+    const admin_note = String(fd.get('admin_note') || '').trim();
+    if (!IDEA_STATUS[status]) { toast('Estado no válido.'); return; }
+    const btn = form.querySelector('button[type=submit]');
+    if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
+    const { data, error } = await sb.from('ideas').update({ status, admin_note }).eq('id', id).select('*').single();
+    if (error) { if (btn) { btn.disabled = false; btn.textContent = 'Guardar'; } toast('No se pudo guardar: ' + error.message); return; }
+    const item = state.admin.ideas.find(x => x.id === id) || state.ideas.list.find(x => x.id === id);
+    if (item) { item.status = data.status; item.admin_note = data.admin_note; item.updated_at = data.updated_at; }
+    toast('Idea actualizada.');
+    renderShell();
+  }
+
+  async function deleteAdminIdea(id, btn) {
+    if (!id) return;
+    if (!window.confirm('¿Eliminar esta idea definitivamente?')) return;
+    btn.disabled = true;
+    const { error } = await sb.from('ideas').delete().eq('id', id);
+    if (error) { btn.disabled = false; toast('No se pudo eliminar: ' + error.message); return; }
+    state.admin.ideas = state.admin.ideas.filter(x => x.id !== id);
+    state.ideas.list = state.ideas.list.filter(x => x.id !== id);
+    toast('Idea eliminada.');
+    renderShell();
+  }
+
+  /* ---------- trabajos actions ---------- */
+  async function uploadWorkImage(file) {
+    if (!file || !file.size) return null;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('Formato no permitido. Usa JPG, PNG o WEBP.');
+    if (file.size > 2 * 1024 * 1024) throw new Error('La imagen supera los 2 MB.');
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+    const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const up = await sb.storage.from('works').upload(path, file, { cacheControl: '3600', upsert: false, contentType: file.type });
+    if (up.error) throw new Error('No se pudo subir la imagen: ' + up.error.message);
+    const pub = sb.storage.from('works').getPublicUrl(path);
+    return pub && pub.data ? pub.data.publicUrl : '';
+  }
+
+  async function submitAdminWork(form) {
+    const isNew = !form.dataset.adminWork;
+    const id = form.dataset.adminWork || '';
+    const fd = new FormData(form);
+    const title = String(fd.get('title') || '').trim();
+    if (title.length < 2) { toast('Escribe un título para el trabajo.'); return; }
+    const category = String(fd.get('category') || 'Web').trim() || 'Web';
+    const sort = Number(fd.get('sort')) || 0;
+    const description = String(fd.get('description') || '').trim();
+    let url = String(fd.get('url') || '').trim();
+    if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+    if (url && !safeUrl(url)) { toast('El enlace del proyecto debe ser una URL http(s) válida.'); return; }
+    let image_url = String(fd.get('image_url') || '').trim();
+    const fileInput = form.querySelector('input[type=file][name=image]');
+    const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+    const published = fd.get('published') === 'on';
+    const btn = form.querySelector('button[type=submit]');
+    if (btn) { btn.disabled = true; btn.textContent = 'Guardando…'; }
+    try {
+      if (file) {
+        const uploaded = await uploadWorkImage(file);
+        if (uploaded) image_url = uploaded;
+      }
+    } catch (err) {
+      if (btn) { btn.disabled = false; btn.textContent = isNew ? 'Agregar trabajo' : 'Guardar'; }
+      toast(err.message || 'No se pudo subir la imagen.');
+      return;
+    }
+    const payload = { title, category, description, url, image_url, published, sort };
+    const res = isNew
+      ? await sb.from('works').insert(payload).select('*').single()
+      : await sb.from('works').update(payload).eq('id', id).select('*').single();
+    if (res.error) {
+      if (btn) { btn.disabled = false; btn.textContent = isNew ? 'Agregar trabajo' : 'Guardar'; }
+      toast('No se pudo guardar: ' + res.error.message);
+      return;
+    }
+    if (isNew) state.admin.works.push(res.data);
+    else {
+      const i = state.admin.works.findIndex(x => x.id === id);
+      if (i >= 0) state.admin.works[i] = res.data;
+    }
+    state.admin.works.sort((x, y) => (Number(x.sort) || 0) - (Number(y.sort) || 0) || String(y.created_at).localeCompare(String(x.created_at)));
+    state.works = state.admin.works.slice();
+    toast(isNew ? 'Trabajo agregado.' : 'Trabajo actualizado.');
+    renderShell();
+  }
+
+  async function deleteAdminWork(id, btn) {
+    if (!id) return;
+    if (!window.confirm('¿Eliminar este trabajo? También se quitará de la web pública.')) return;
+    btn.disabled = true;
+    const { error } = await sb.from('works').delete().eq('id', id);
+    if (error) { btn.disabled = false; toast('No se pudo eliminar: ' + error.message); return; }
+    state.admin.works = state.admin.works.filter(w => w.id !== id);
+    state.works = state.works.filter(w => w.id !== id);
+    toast('Trabajo eliminado.');
     renderShell();
   }
 
@@ -1199,6 +1897,24 @@
     if (act === 'profile-edit-toggle') { e.preventDefault(); state.profileEdit = !state.profileEdit; renderShell(); return; }
     if (act === 'admin-tab') { e.preventDefault(); state.admin.tab = a.dataset.tab || 'resumen'; renderShell(); return; }
     if (act === 'admin-suspend') { e.preventDefault(); await adminToggleSuspend(a); return; }
+    if (act === 'password-open') { e.preventDefault(); openPasswordModal(); return; }
+    if (act === 'kai-quick') { e.preventDefault(); await sendKaiMessage(a.dataset.text || ''); return; }
+    if (act === 'idea-filter') {
+      e.preventDefault();
+      state.ideas.filter = a.dataset.filter || 'todas';
+      const wrap = $('#ideaList');
+      if (wrap) wrap.innerHTML = ideaListHTML();
+      document.querySelectorAll('.seg [data-action="idea-filter"]').forEach(b => {
+        const on = b.dataset.filter === state.ideas.filter;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      return;
+    }
+    if (act === 'idea-del') { e.preventDefault(); await deleteIdea(a.dataset.idea, a); return; }
+    if (act === 'admin-chat-open') { e.preventDefault(); state.admin.chatUser = a.dataset.user || null; renderShell(); return; }
+    if (act === 'admin-work-del') { e.preventDefault(); await deleteAdminWork(a.dataset.work, a); return; }
+    if (act === 'admin-idea-del') { e.preventDefault(); await deleteAdminIdea(a.dataset.idea, a); return; }
   });
 
   document.addEventListener('submit', async (e) => {
@@ -1209,8 +1925,15 @@
     else if (f.classList.contains('js-composer')) { e.preventDefault(); await submitPost(f); }
     else if (f.id === 'form-profile') { e.preventDefault(); await submitProfile(f); }
     else if (f.id === 'form-hire') { e.preventDefault(); await submitHire(f); }
+    else if (f.id === 'form-password') { e.preventDefault(); await submitPassword(f); }
+    else if (f.id === 'form-kai') { e.preventDefault(); await submitKaiMessage(f); }
+    else if (f.id === 'form-idea') { e.preventDefault(); await submitIdea(f); }
     else if (f.dataset.adminHire) { e.preventDefault(); await submitAdminHire(f); }
     else if (f.dataset.adminService) { e.preventDefault(); await submitAdminService(f); }
+    else if (f.dataset.kaiSettings !== undefined) { e.preventDefault(); await submitKaiSettings(f); }
+    else if (f.dataset.adminReply) { e.preventDefault(); await submitAdminReply(f); }
+    else if (f.dataset.adminWork !== undefined) { e.preventDefault(); await submitAdminWork(f); }
+    else if (f.dataset.adminIdea) { e.preventDefault(); await submitAdminIdea(f); }
   });
 
   document.addEventListener('input', (e) => {
@@ -1233,6 +1956,11 @@
       if (root && root.innerHTML) { closeModal(); return; }
     }
     if (e.target instanceof HTMLElement && e.target.id === 'composerText' && (e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      const form = e.target.closest('form');
+      if (form) form.requestSubmit();
+    }
+    if (e.key === 'Enter' && !e.shiftKey && e.target instanceof HTMLTextAreaElement && e.target.closest('.chat-form')) {
       e.preventDefault();
       const form = e.target.closest('form');
       if (form) form.requestSubmit();

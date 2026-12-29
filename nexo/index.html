@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <script>document.documentElement.classList.add('js')</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="R/DEV /NEXO es el ecosistema de R/DEV donde tu negocio consigue su web ($30), su marca ($15) y un asistente virtual ($5/mes) con KAI, su primer agente.">
+<meta name="description" content="R/DEV /NEXO es el sistema de R/DEV donde tu negocio consigue su web ($30), su marca ($15) y un asistente virtual ($5/mes) con KAI, su primer agente. Habla con KAI, sigue tus pagos y entregas y explora trabajos reales.">
 <meta name="theme-color" content="#050505">
 <meta property="og:type" content="website">
-<meta property="og:title" content="R/DEV /NEXO · KAI, tu agente">
-<meta property="og:description" content="Tu negocio, con su propio agente. Web $30 · Branding $15 · Asistente virtual $5/mes.">
+<meta property="og:title" content="R/DEV /NEXO · Tu negocio, con su propio agente">
+<meta property="og:description" content="El sistema de R/DEV para tu negocio: web, marca y asistente virtual con KAI. Web $30 · Branding $15 · Asistente virtual $5/mes.">
 <meta property="og:url" content="https://rmgdev1939.github.io/nexo/">
 <meta property="og:image" content="https://rmgdev1939.github.io/nexo/assets/kai.jpg">
-<title>R/DEV /NEXO · KAI, tu agente</title>
+<title>R/DEV /NEXO · Tu negocio, con su propio agente</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201024%201024%22%3E%3Crect%20width%3D%221024%22%20height%3D%221024%22%20rx%3D%22190%22%20fill%3D%22%23FFD60A%22%2F%3E%3Cpath%20d%3D%22M293.02%20630.80L293.02%20383.30L458.67%20383.30Q494.92%20383.30%20517.08%20386.52Q539.23%20389.75%20550.67%20397.64Q562.11%20405.54%20566.14%20419.23Q570.17%20432.93%20570.17%20453.88L570.17%20460.32Q570.17%20479.66%20565.58%20493.60Q560.98%20507.53%20547.930%20516.15Q534.88%20524.77%20509.26%20528.32L563.08%20630.80L532.14%20630.80L479.45%20530.58Q476.23%20530.74%20472.76%20530.74Q469.30%20530.74%20465.59%20530.74L323.96%20530.74L323.96%20630.80L293.02%20630.80M323.96%20410.05L323.96%20503.99L460.76%20503.99Q488.31%20503.99%20504.19%20502.14Q520.06%20500.28%20527.55%20495.61Q535.04%20490.94%20537.14%20482.40Q539.23%20473.86%20539.23%20460.32L539.23%20453.88Q539.23%20438.57%20536.33%20429.71Q533.43%20420.84%20524.73%20416.65Q516.03%20412.47%20498.79%20411.26Q481.55%20410.05%20452.70%20410.05M638.97%20630.80L608.04%20630.80L721.47%20383.30L752.41%20383.30%22%20fill%3D%22%230A0A0A%22%2F%3E%3C%2Fsvg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -222,6 +222,9 @@ p{margin:0}
 .proj-grid{display:grid;gap:18px}
 .proj-card{display:flex;flex-direction:column;gap:12px;padding:26px 24px 22px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));transition:transform .3s var(--ease)}
 .proj-card:hover{transform:translateY(-4px)}
+.proj-img{width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--ink);background:var(--paper-2)}
+.proj-meta a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.proj-meta a:hover{color:var(--paper-mute)}
 .proj-top{display:flex;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:.56rem;letter-spacing:.09em;text-transform:uppercase}
 .proj-tag{border:1px solid var(--ink);padding:4px 8px}
 .proj-card h3{font-size:1.28rem;font-weight:700}
@@ -327,7 +330,7 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
       <a href="#ecosistema">Ecosistema</a>
       <a href="#proyectos">Proyectos</a>
       <a href="#preguntas">Preguntas</a>
-      <a class="is-out" href="../index.html">R/DEV ↗</a>
+      <a class="is-out" href="app.html#/kai">Hablar con KAI ↗</a>
     </nav>
     <div class="nav-actions">
       <a class="nav-account" href="app.html">Entrar</a>
@@ -344,7 +347,7 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
     <a href="#ecosistema">Ecosistema <small>rdev/ecosistema</small></a>
     <a href="#proyectos">Proyectos <small>rdev/proyectos</small></a>
     <a href="#preguntas">Preguntas <small>rdev/preguntas</small></a>
-    <a href="../index.html">R/DEV <small>web principal ↗</small></a>
+    <a href="app.html">Mi cuenta <small>entrar a /NEXO ↗</small></a>
   </nav>
   <div class="menu-foot">
     <span class="label">R/DEV /NEXO · @rdev.lab</span>
@@ -360,7 +363,7 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
       <div class="hero-copy">
         <span class="path">rdev/<b>nexo</b></span>
         <h1 class="h1">Tu negocio, con su propio <span class="stroke">agente.</span></h1>
-        <p class="lead">R/DEV /NEXO es el ecosistema donde tu negocio consigue su web, su marca y un asistente virtual que lo acompaña todos los días. Su primer agente se llama KAI.</p>
+        <p class="lead">R/DEV /NEXO es el sistema donde tu negocio consigue su web, su marca y un asistente virtual que lo acompaña todos los días. Su primer agente se llama KAI: tecnología de otro nivel, explicada en claro.</p>
         <div class="hero-actions">
           <a class="btn" href="#kai">Conocer a KAI <span class="arr">→</span></a>
           <a class="btn btn-ghost" href="#servicios">Ver servicios</a>
@@ -396,7 +399,7 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
   <!-- MARQUEE -->
   <div class="marquee" aria-hidden="true">
     <div class="mq"><span id="mqServices">KAI<i>/</i>Web $30<i>/</i>Branding $15<i>/</i>Asistente $5 al mes<i>/</i>R/DEV /NEXO<i>/</i>KAI<i>/</i>Web $30<i>/</i>Branding $15<i>/</i>Asistente $5 al mes<i>/</i>R/DEV /NEXO<i>/</i></span></div>
-    <div class="mq rev"><span>Tu negocio<i>/</i>Tu marca<i>/</i>Tu agente<i>/</i>Tu web<i>/</i>En un solo lugar<i>/</i>Tu negocio<i>/</i>Tu marca<i>/</i>Tu agente<i>/</i>Tu web<i>/</i>En un solo lugar<i>/</i></span></div>
+    <div class="mq rev"><span>Tu negocio<i>/</i>Tu marca<i>/</i>Tu agente<i>/</i>Tu web<i>/</i>En un solo sistema<i>/</i>Tu negocio<i>/</i>Tu marca<i>/</i>Tu agente<i>/</i>Tu web<i>/</i>En un solo sistema<i>/</i></span></div>
   </div>
 
   <!-- KAI -->
@@ -405,20 +408,20 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
       <div class="kai-copy" data-rev>
         <span class="path">rdev/<b>agente-01</b></span>
         <h2>Conoce a KAI, tu <span class="stroke">agente.</span></h2>
-        <p class="lead">KAI es el primer agente de R/DEV /NEXO. Es futurista y habla claro: está para que tu negocio tenga lo que necesita, sin enredos ni tecnicismos.</p>
+        <p class="lead">KAI es el primer agente de R/DEV /NEXO. Es futurista, preciso y habla claro: está para que tu negocio tenga lo que necesita, sin enredos ni tecnicismos.</p>
         <ol class="kai-points">
           <li>
             <span>01</span>
             <div>
               <h3>Te orienta</h3>
-              <p>Te ayuda a ver qué le falta a tu negocio para verse y vender mejor, y cuál de los tres servicios te conviene.</p>
+              <p>Habla con KAI dentro de tu cuenta: te ayuda a ver qué le falta a tu negocio para verse y vender mejor y cuál de los tres módulos te conviene.</p>
             </div>
           </li>
           <li>
             <span>02</span>
             <div>
               <h3>Toma tu solicitud</h3>
-              <p>Arma el resumen de lo que necesitas, con el precio claro, y lo deja listo para arrancar.</p>
+              <p>Arma tu solicitud con el precio claro y la deja lista para arrancar.</p>
             </div>
           </li>
           <li>
@@ -448,6 +451,7 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
           <div><dt>Hace</dt><dd>Web, marca y asistente</dd></div>
           <div><dt>Servicios</dt><dd id="kaiPrices">Web $30 · Branding $15<br>Asistente $5/mes</dd></div>
           <div><dt>Dónde</dt><dd>Dentro de R/DEV /NEXO</dd></div>
+          <div><dt>Chat</dt><dd>En tu cuenta, cuando quieras</dd></div>
           <div><dt>Trato</dt><dd>Directo, claro, sin humo</dd></div>
         </dl>
         <a class="btn btn-ghost btn-sm" href="#servicios">Ver servicios de KAI <span class="arr">→</span></a>
@@ -460,8 +464,8 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
     <div class="wrap">
       <div class="head" data-rev>
         <span class="path">rdev/<b>servicios</b></span>
-        <h2>Tres formas de empezar.</h2>
-        <p class="lead">Elige lo que tu negocio necesita hoy. KAI te ayuda a decidir y arma tu solicitud.</p>
+        <h2>Tres módulos para empezar.</h2>
+        <p class="lead">Elige el módulo que tu negocio necesita hoy. KAI te ayuda a decidir y arma tu solicitud.</p>
       </div>
       <div class="svc-grid">
         <article class="svc-card" data-rev style="--d:.04s">
@@ -501,7 +505,7 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
           <button class="btn svc-btn" type="button" data-hire="assistant">Contratar <span class="arr">→</span></button>
         </article>
       </div>
-      <p class="svc-note" data-rev>Precios en dólares (USD). Crea tu cuenta gratis en /NEXO y envía tu solicitud desde ahí: queda registrada y R/DEV te escribe por Instagram (@rdev.lab) para coordinar el pago y el arranque. Por ahora no hay pago en línea.</p>
+      <p class="svc-note" data-rev>Precios en dólares (USD). Crea tu cuenta gratis en /NEXO y activa tu solicitud desde ahí: queda registrada y verás tu pago confirmado y tu entrega en “Mis contrataciones”. R/DEV te escribe por Instagram (@rdev.lab) para coordinar el pago y el arranque. Por ahora no hay cobro en línea.</p>
     </div>
   </section>
 
@@ -511,34 +515,46 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
       <div class="head" data-rev>
         <span class="path">rdev/<b>ecosistema</b></span>
         <div class="head-row">
-          <h2>Lo que ya puedes hacer en /NEXO.</h2>
-          <span class="chip-soon">Disponible ahora</span>
+          <h2>Tu sistema ya está en línea.</h2>
+          <span class="chip-soon">Activo ahora</span>
         </div>
-        <p class="lead">Tu cuenta en /NEXO ya está abierta. Entra con usuario y clave y usa el ecosistema completo:</p>
+        <p class="lead">Tu cuenta en /NEXO es tu nodo de acceso. Entra con usuario y clave y usa el sistema completo:</p>
       </div>
       <div class="eco-grid">
         <article class="eco-card" data-rev style="--d:.03s">
           <span class="eco-no">01</span>
-          <h3>Tu cuenta y tu dashboard</h3>
-          <p>Crea tu perfil, entra a tu panel y ten a mano tus contrataciones, tu agente y tu actividad.</p>
+          <h3>Tu cuenta y tu panel</h3>
+          <p>Crea tu perfil, entra a tu panel de control y ten a mano tus contrataciones, tu agente y tu actividad.</p>
           <span class="eco-tag">Activo</span>
         </article>
-        <article class="eco-card" data-rev style="--d:.07s">
+        <article class="eco-card" data-rev style="--d:.06s">
           <span class="eco-no">02</span>
-          <h3>Feed para postear y explorar</h3>
-          <p>Publica lo que pasa en tu negocio, explora lo que hacen otros y aprende de la comunidad.</p>
+          <h3>Habla con KAI</h3>
+          <p>Chatea con KAI dentro de tu cuenta: te orienta y resuelve dudas de servicios, pago y entrega. R/DEV puede responderte por ahí.</p>
           <span class="eco-tag">Activo</span>
         </article>
-        <article class="eco-card" data-rev style="--d:.11s">
+        <article class="eco-card" data-rev style="--d:.09s">
           <span class="eco-no">03</span>
-          <h3>Sigue a otros usuarios</h3>
-          <p>Sigue y deja de seguir personas para armar tu propio feed con lo que te interesa.</p>
+          <h3>Feed y comunidad</h3>
+          <p>Publica lo que pasa en tu negocio, explora lo que hacen otros y sigue a quienes te interesan para armar tu feed.</p>
+          <span class="eco-tag">Activo</span>
+        </article>
+        <article class="eco-card" data-rev style="--d:.12s">
+          <span class="eco-no">04</span>
+          <h3>Ideas en el tablero</h3>
+          <p>Anota tus ideas y sigue su estado: nueva, revisando, aprobada, en marcha, lista o archivada. R/DEV te deja notas.</p>
           <span class="eco-tag">Activo</span>
         </article>
         <article class="eco-card" data-rev style="--d:.15s">
-          <span class="eco-no">04</span>
-          <h3>Contrata a KAI</h3>
-          <p>Pide tu web, tu marca o tu asistente virtual desde tu cuenta y sigue el estado de cada servicio en un solo lugar.</p>
+          <span class="eco-no">05</span>
+          <h3>Trabajos en producción</h3>
+          <p>Mira proyectos reales que R/DEV ya puso en línea. Los publicados también se muestran en esta web.</p>
+          <span class="eco-tag">Activo</span>
+        </article>
+        <article class="eco-card" data-rev style="--d:.18s">
+          <span class="eco-no">06</span>
+          <h3>Pago y entrega a la vista</h3>
+          <p>Activa tu web, tu marca o tu asistente virtual y sigue el pago y la entrega desde “Mis contrataciones”.</p>
           <span class="eco-tag">Activo</span>
         </article>
       </div>
@@ -551,20 +567,20 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
     <div class="wrap">
       <div class="head" data-rev>
         <span class="path">rdev/<b>proyectos</b></span>
-        <h2>Proyectos reales, funcionando hoy.</h2>
-        <p class="lead">Por privacidad no publico los nombres de mis clientes. Escríbeme y te los muestro funcionando.</p>
+        <h2>Proyectos reales, en producción.</h2>
+        <p class="lead">Una muestra del trabajo de R/DEV: sistemas funcionando hoy. Por privacidad no publico los nombres de los clientes.</p>
       </div>
-      <div class="proj-grid">
+      <div class="proj-grid" id="projGrid">
         <article class="proj-card" data-rev style="--d:.04s">
           <div class="proj-top"><span class="proj-tag">Web</span></div>
           <h3>Compraventa de autos</h3>
-          <p>Web con catálogo de 52 autos, simulador de crédito y contacto directo por WhatsApp.</p>
+          <p>Web con catálogo de 52 autos, simulador de crédito y botón de contacto directo desde la página.</p>
           <ul>
             <li>Catálogo con fotos y precios</li>
             <li>Simulador de cuota de crédito</li>
-            <li>Contacto por WhatsApp</li>
+            <li>Contacto directo desde la página</li>
           </ul>
-          <span class="proj-meta">Proyecto real · nombre reservado</span>
+          <span class="proj-meta">Proyecto real · R/DEV</span>
         </article>
         <article class="proj-card" data-rev style="--d:.1s">
           <div class="proj-top"><span class="proj-tag">Plataforma</span></div>
@@ -575,10 +591,10 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
             <li>Panel de administración para el negocio</li>
             <li>Datos privados visibles solo para clientes registrados</li>
           </ul>
-          <span class="proj-meta">Proyecto real · nombre reservado</span>
+          <span class="proj-meta">Proyecto real · R/DEV</span>
         </article>
       </div>
-      <p class="proj-foot" data-rev><a href="../index.html#proyectos">Ver más proyectos y demos en R/DEV <span aria-hidden="true">→</span></a></p>
+      <p class="proj-foot" data-rev><a href="app.html#/trabajos">Ver el portafolio completo en /NEXO <span aria-hidden="true">→</span></a></p>
     </div>
   </section>
 
@@ -587,28 +603,28 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
     <div class="wrap">
       <div class="head" data-rev>
         <span class="path">rdev/<b>proceso</b></span>
-        <h2>De la idea a tu web, en 4 pasos.</h2>
+        <h2>Del primer clic a tu sistema en línea.</h2>
       </div>
       <ol class="steps">
         <li data-rev style="--d:.03s">
           <span class="step-no">01</span>
-          <h3>Elige lo que necesitas</h3>
-          <p>Mira los tres servicios y toca “Contratar” en el que quieras. Si tienes dudas, pregúntame por Instagram.</p>
+          <h3>Elige tu módulo</h3>
+          <p>Mira los tres servicios y toca “Contratar” en el que quieras. Si tienes dudas, pregúntale a KAI o escríbeme por Instagram.</p>
         </li>
         <li data-rev style="--d:.07s">
           <span class="step-no">02</span>
-          <h3>Envía tu solicitud desde tu cuenta</h3>
+          <h3>Activa tu solicitud</h3>
           <p>Entra a /NEXO con tu usuario y clave, elige el servicio y envía tu solicitud: queda registrada al instante. R/DEV te escribe por Instagram para coordinar el pago y el arranque.</p>
         </li>
         <li data-rev style="--d:.11s">
           <span class="step-no">03</span>
-          <h3>R/DEV lo crea contigo</h3>
+          <h3>R/DEV lo construye contigo</h3>
           <p>Te muestro avances y ajustamos hasta que quede como lo imaginas. Sin tecnicismos.</p>
         </li>
         <li data-rev style="--d:.15s">
           <span class="step-no">04</span>
-          <h3>KAI te acompaña</h3>
-          <p>Si contratas el Asistente virtual, edita tu web y te da consejos cada mes.</p>
+          <h3>Recibe tu entrega y sigue con KAI</h3>
+          <p>Cuando esté listo, verás tu entrega y el estado de tu pago en “Mis contrataciones”. Si contratas el Asistente virtual, KAI edita tu web y te da consejos cada mes.</p>
         </li>
       </ol>
     </div>
@@ -624,11 +640,15 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
       <div class="faq" data-rev>
         <details open>
           <summary>¿Qué es R/DEV /NEXO? <span class="plus" aria-hidden="true">+</span></summary>
-          <p>Es la nueva casa digital de R/DEV: el ecosistema donde tu negocio consigue su web, su marca y un asistente virtual, con agentes como KAI que te acompañan. La web principal de R/DEV sigue en rmgdev1939.github.io.</p>
+          <p>Es la casa digital de R/DEV: un sistema donde tu negocio consigue su web, su marca y un asistente virtual, con KAI como primer agente. Aquí entras a tu cuenta, contratas, sigues tus pagos y entregas, publicas ideas y ves trabajos reales.</p>
         </details>
         <details>
           <summary>¿Quién es KAI? <span class="plus" aria-hidden="true">+</span></summary>
-          <p>KAI es el primer agente de /NEXO. Es futurista y su trabajo es ayudarte a elegir lo que tu negocio necesita, armar tu solicitud y —si contratas el plan Asistente— editar tu web y darte consejos.</p>
+          <p>KAI es el agente encargado de /NEXO. Es futurista, preciso y habla claro: te orienta, arma tu solicitud, te responde en el chat de tu cuenta y —si contratas el plan Asistente— edita tu web y te da consejos. Solo responde a las directrices de R/DEV.</p>
+        </details>
+        <details>
+          <summary>¿Quién controla a KAI? <span class="plus" aria-hidden="true">+</span></summary>
+          <p>Solo la dirección de R/DEV. KAI es el agente encargado del proyecto y actúa únicamente bajo sus órdenes; tú puedes hablarle y contratar servicios desde tu cuenta, nada más.</p>
         </details>
         <details>
           <summary>¿Cuánto cuestan los servicios? <span class="plus" aria-hidden="true">+</span></summary>
@@ -636,11 +656,15 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
         </details>
         <details>
           <summary>¿Ya puedo crear mi cuenta? <span class="plus" aria-hidden="true">+</span></summary>
-          <p>Sí. Entra a <a href="app.html">tu cuenta en /NEXO</a> y crea una gratis con un usuario y una clave, sin correo ni tarjeta. Ya puedes tener tu perfil, publicar en el feed, seguir personas, explorar, contratar a KAI y ver el estado de tus contrataciones.</p>
+          <p>Sí. Entra a <a href="app.html">tu cuenta en /NEXO</a> y crea una gratis con un usuario y una clave, sin correo ni tarjeta. Ya puedes tener tu perfil, publicar en el feed, seguir personas, explorar, hablar con KAI, registrar ideas, ver trabajos y seguir tus contrataciones.</p>
         </details>
         <details>
           <summary>¿Cómo contrato? <span class="plus" aria-hidden="true">+</span></summary>
-          <p>Entra a tu cuenta, ve a “Agentes” y toca “Contratar” en el servicio que quieras. Tu solicitud queda registrada y R/DEV te escribe por Instagram (@rdev.lab) para coordinar el pago y los siguientes pasos. También puedes escribirme directo por Instagram si prefieres.</p>
+          <p>Entra a tu cuenta, ve a “Servicios” y toca “Contratar” en el módulo que quieras. Tu solicitud queda registrada y R/DEV te escribe por Instagram (@rdev.lab) para coordinar el pago y los siguientes pasos. También puedes preguntarle a KAI desde el chat.</p>
+        </details>
+        <details>
+          <summary>¿Cómo veo mi pago y mi entrega? <span class="plus" aria-hidden="true">+</span></summary>
+          <p>En “Mis contrataciones” ves el estado de tu servicio, si tu pago está confirmado y —cuando esté listo— el enlace y la nota de entrega. Por ahora el pago se coordina con R/DEV por Instagram; no hay cobro en línea.</p>
         </details>
         <details>
           <summary>¿Quién está detrás? <span class="plus" aria-hidden="true">+</span></summary>
@@ -655,11 +679,11 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
     <div class="wrap">
       <div class="cta-panel" data-rev>
         <span class="path">rdev/<b>contacto</b></span>
-        <h2>¿Le damos una vuelta a tu negocio?</h2>
+        <h2>¿Activamos el siguiente nivel de tu negocio?</h2>
         <p>Cuéntame qué necesitas y te respondo con los siguientes pasos. La asesoría inicial es gratis y sin compromiso.</p>
         <div class="hero-actions">
           <a class="btn" href="https://ig.me/m/rdev.lab" target="_blank" rel="noopener">Escribir a @rdev.lab <span class="arr">→</span></a>
-          <a class="btn btn-ghost" href="../index.html">Volver a R/DEV</a>
+          <a class="btn btn-ghost" href="app.html">Entrar a /NEXO</a>
         </div>
       </div>
     </div>
@@ -669,7 +693,7 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
 <footer class="foot">
   <div class="wrap">
     <div class="foot-top">
-      <a class="foot-brand" href="../index.html" aria-label="R/DEV, ir a la web principal">
+      <a class="foot-brand" href="#inicio" aria-label="R/DEV /NEXO, ir al inicio">
         <span class="foot-tile" aria-hidden="true">R/</span>
         <span class="foot-name">R/DEV</span>
         <span class="foot-sub">/NEXO</span>
@@ -680,12 +704,12 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
         <a href="#ecosistema">Ecosistema</a>
         <a href="#proyectos">Proyectos</a>
         <a href="#preguntas">Preguntas</a>
-        <a href="../index.html">R/DEV</a>
+        <a href="app.html">Mi cuenta</a>
         <a href="https://www.instagram.com/rdev.lab/" target="_blank" rel="noopener">Instagram</a>
       </nav>
     </div>
     <div class="foot-row">
-      <span>R/DEV · Rafael Morín · Soluciones digitales para negocios · Venezuela</span>
+      <span>R/DEV · Rafael Morín · Sistemas digitales para negocios · Venezuela</span>
       <span>© <span id="year">2026</span> · Hecho por Rafael Morín</span>
     </div>
   </div>
@@ -705,7 +729,7 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
       <a class="btn" id="hireGo" href="app.html?servicio=web">Contratar desde mi cuenta <span class="arr">→</span></a>
       <button class="btn btn-ghost" type="button" id="hireSend">Prefiero por Instagram</button>
     </div>
-    <p class="dlg-note">Entras a /NEXO, creas tu cuenta gratis (solo usuario y clave) y envías la solicitud, que queda registrada en tu panel. El pago se coordina con R/DEV por Instagram: por ahora no hay pago en línea.</p>
+    <p class="dlg-note">Entras a /NEXO, creas tu cuenta gratis (solo usuario y clave) y envías la solicitud. Queda registrada en tu panel: ahí mismo ves tu pago y tu entrega cuando estén listos. El pago se coordina con R/DEV por Instagram: por ahora no hay cobro en línea.</p>
   </div>
 </dialog>
 
@@ -862,8 +886,44 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
     toast(copied ? 'Resumen copiado. Pégalo en el chat de Instagram y envíalo.' : 'Abre el chat de Instagram y copia el resumen de la ventana.');
   });
 
-  /* precios en vivo desde Supabase */
+  /* trabajos publicados en vivo desde Supabase (respaldo: las tarjetas del HTML) */
+  const escHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safeHref = (u) => {
+    const s = String(u || '').trim();
+    if (!s) return '';
+    try {
+      const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(s) ? s : 'https://' + s);
+      return (url.protocol === 'http:' || url.protocol === 'https:') ? url.href : '';
+    } catch (e) { return ''; }
+  };
+  async function hydrateWorks() {
+    const cfg = window.NEXO_CONFIG || {};
+    const grid = $('#projGrid');
+    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || !grid) return;
+    try {
+      const r = await fetch(cfg.SUPABASE_URL + '/rest/v1/works?select=title,category,description,url,image_url&published=eq.true&order=sort.asc,created_at.desc', {
+        headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + cfg.SUPABASE_ANON_KEY }
+      });
+      if (!r.ok) return;
+      const rows = await r.json();
+      if (!Array.isArray(rows) || !rows.length) return;
+      grid.innerHTML = rows.map((w, i) => {
+        const img = /^https?:\/\//i.test(w.image_url || '') ? `<img class="proj-img" src="${escHtml(w.image_url)}" alt="${escHtml(w.title)}" loading="lazy" decoding="async">` : '';
+        const url = safeHref(w.url);
+        const meta = (url ? `<a href="${escHtml(url)}" target="_blank" rel="noopener">Ver proyecto ↗</a> · ` : '') + 'Proyecto real · R/DEV';
+        return `<article class="proj-card in" style="--d:${(0.04 + i * 0.05).toFixed(2)}s">${img}
+          <div class="proj-top"><span class="proj-tag">${escHtml(w.category || 'Proyecto')}</span></div>
+          <h3>${escHtml(w.title)}</h3>
+          ${w.description ? `<p>${escHtml(w.description)}</p>` : ''}
+          <span class="proj-meta">${meta}</span>
+        </article>`;
+      }).join('');
+    } catch (e) {}
+  }
+
+  /* precios y trabajos en vivo desde Supabase */
   hydrateServices();
+  hydrateWorks();
 
   /* reveal */
   const els = $$('[data-rev]');
