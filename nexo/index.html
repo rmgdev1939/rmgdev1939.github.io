@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <script>document.documentElement.classList.add('js')</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="R/DEV /NEXO es el sistema de R/DEV donde tu negocio consigue su web ($30), su marca ($15) y un asistente virtual ($5/mes) con KAI, su primer agente. Habla con KAI, sigue tus pagos y entregas y explora trabajos reales.">
+<meta name="description" content="R/DEV /NEXO es el sistema de R/DEV donde tu negocio consigue su web ($30), su marca ($15) y un asistente virtual ($5/mes). Dos agentes: VEX gratis para preguntas comunes y KAI premium, que vence el día 1 de cada mes. Habla con ellos, sigue tus pagos y entregas y explora trabajos reales.">
 <meta name="theme-color" content="#050505">
 <meta property="og:type" content="website">
 <meta property="og:title" content="R/DEV /NEXO · Tu negocio, con su propio agente">
-<meta property="og:description" content="El sistema de R/DEV para tu negocio: web, marca y asistente virtual con KAI. Web $30 · Branding $15 · Asistente virtual $5/mes.">
+<meta property="og:description" content="El sistema de R/DEV para tu negocio: web, marca y asistente virtual. Dos agentes: VEX gratis y KAI premium. Web $30 · Branding $15 · Asistente virtual $5/mes.">
 <meta property="og:url" content="https://rmgdev1939.github.io/nexo/">
 <meta property="og:image" content="https://rmgdev1939.github.io/nexo/assets/kai.jpg">
 <title>R/DEV /NEXO · Tu negocio, con su propio agente</title>
@@ -174,6 +174,24 @@ p{margin:0}
 .agent-card .btn{width:100%}
 @media(min-width:980px){.kai-grid{grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:64px}}
 
+/* agentes */
+.kai-aside{display:grid;gap:16px}
+.agent-card--kai{border-color:rgba(255,214,10,.45);background:linear-gradient(180deg,rgba(255,214,10,.07),transparent 45%),var(--char)}
+.agent-card--vex{border-color:var(--rule-2);background:linear-gradient(180deg,var(--steel) 0%,var(--char) 78%)}
+.agent-avatar.is-vex{object-fit:cover;border-color:var(--rule-2)}
+.agent-card--kai .agent-id .label{color:var(--volt)}
+.agent-card--vex .agent-id .label{color:var(--soft)}
+.agent-meters{display:grid;gap:11px;padding-top:16px;border-top:1px solid var(--rule)}
+.ag-meter{display:grid;gap:5px}
+.ag-meter-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-family:var(--mono);font-size:.55rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.ag-meter-head b{color:var(--chalk);font-weight:600;letter-spacing:.03em}
+.ag-meter-track{height:8px;background:var(--void);border:1px solid var(--rule);overflow:hidden}
+.ag-meter-track span{display:block;height:100%;background:linear-gradient(90deg,var(--rule-2),var(--chalk))}
+.agent-card--kai .ag-meter-track span{background:linear-gradient(90deg,rgba(255,214,10,.4),var(--volt))}
+.ag-meter-track span.is-zero{width:5px;background:var(--live)}
+.agent-status{font-family:var(--mono);font-size:.56rem;letter-spacing:.04em;line-height:1.7;color:var(--soft);margin:0}
+.agent-status b{color:var(--volt);font-weight:600}
+
 /* services */
 .svc-grid{display:grid;gap:18px}
 .svc-card{position:relative;display:flex;flex-direction:column;gap:14px;padding:26px 24px 24px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);transition:transform .3s var(--ease);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
@@ -325,12 +343,12 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
     <a class="brand" href="#inicio" aria-label="R/DEV, ir al inicio de /NEXO"><svg class="brand-tile" aria-hidden="true" focusable="false" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"><rect width="1024" height="1024" rx="190" fill="#FFD60A"/><path d="M293.02 630.80L293.02 383.30L458.67 383.30Q494.92 383.30 517.08 386.52Q539.23 389.75 550.67 397.64Q562.11 405.54 566.14 419.23Q570.17 432.93 570.17 453.88L570.17 460.32Q570.17 479.66 565.58 493.60Q560.98 507.53 547.930 516.15Q534.88 524.77 509.26 528.32L563.08 630.80L532.14 630.80L479.45 530.58Q476.23 530.74 472.76 530.74Q469.30 530.74 465.59 530.74L323.96 530.74L323.96 630.80L293.02 630.80M323.96 410.05L323.96 503.99L460.76 503.99Q488.31 503.99 504.19 502.14Q520.06 500.28 527.55 495.61Q535.04 490.94 537.14 482.40Q539.23 473.86 539.23 460.32L539.23 453.88Q539.23 438.57 536.33 429.71Q533.43 420.84 524.73 416.65Q516.03 412.47 498.79 411.26Q481.55 410.05 452.70 410.05M638.97 630.80L608.04 630.80L721.47 383.30L752.41 383.30" fill="#0A0A0A"/></svg><svg class="brand-word" aria-hidden="true" focusable="false" viewBox="-2 -2 446 104" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="rdBandN"><rect x="-80" y="0" width="400" height="100"/></clipPath></defs><g transform="translate(0,0)" clip-path="url(#rdBandN)"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="8" stroke="currentColor" stroke-width="20"><path d="M10,100 V10 H58 L72,24 V42 L58,56 H10"/><path d="M44,56 L72,84 V120"/></g></g><g transform="translate(94,0)" clip-path="url(#rdBandN)"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="8" stroke="var(--volt)" stroke-width="13"><path d="M-9.2,120 L55.2,-20"/></g></g><g transform="translate(162,0)" clip-path="url(#rdBandN)"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="8" stroke="currentColor" stroke-width="20"><path d="M10,10 V90 H54 L72,72 V28 L54,10 Z"/></g></g><g transform="translate(262,0)" clip-path="url(#rdBandN)"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="8" stroke="currentColor" stroke-width="20"><path d="M74,10 H10 V90 H74"/><path d="M10,50 H62"/></g></g><g transform="translate(356,0)" clip-path="url(#rdBandN)"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="8" stroke="currentColor" stroke-width="20"><path d="M10,-20 V30 L36,90 H48 L74,30 V-20"/></g></g></svg></a>
     <span class="brand-sub" aria-hidden="true">/NEXO</span>
     <nav class="nav-links" aria-label="Secciones">
-      <a href="#kai">KAI</a>
+      <a href="#kai">Agentes</a>
       <a href="#servicios">Servicios</a>
       <a href="#ecosistema">Ecosistema</a>
       <a href="#proyectos">Proyectos</a>
       <a href="#preguntas">Preguntas</a>
-      <a class="is-out" href="app.html#/kai">Hablar con KAI ↗</a>
+      <a class="is-out" href="app.html#/kai/vex">Hablar con los agentes ↗</a>
     </nav>
     <div class="nav-actions">
       <a class="nav-account" href="app.html">Entrar</a>
@@ -342,7 +360,7 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
 
 <div class="menu" id="menu" hidden>
   <nav aria-label="Menú">
-    <a href="#kai">KAI <small>rdev/agente-01</small></a>
+    <a href="#kai">Agentes <small>VEX gratis · KAI premium</small></a>
     <a href="#servicios">Servicios <small>rdev/servicios</small></a>
     <a href="#ecosistema">Ecosistema <small>rdev/ecosistema</small></a>
     <a href="#proyectos">Proyectos <small>rdev/proyectos</small></a>
@@ -363,9 +381,9 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
       <div class="hero-copy">
         <span class="path">rdev/<b>nexo</b></span>
         <h1 class="h1">Tu negocio, con su propio <span class="stroke">agente.</span></h1>
-        <p class="lead">R/DEV /NEXO es el sistema donde tu negocio consigue su web, su marca y un asistente virtual que lo acompaña todos los días. Su primer agente se llama KAI: tecnología de otro nivel, explicada en claro.</p>
+        <p class="lead">R/DEV /NEXO es el sistema donde tu negocio consigue su web, su marca y un asistente virtual que lo acompaña todos los días. Aquí viven dos agentes: VEX, gratis para preguntas comunes, y KAI, premium, que trabaja bajo las directrices de R/DEV.</p>
         <div class="hero-actions">
-          <a class="btn" href="#kai">Conocer a KAI <span class="arr">→</span></a>
+          <a class="btn" href="#kai">Conocer a los agentes <span class="arr">→</span></a>
           <a class="btn btn-ghost" href="#servicios">Ver servicios</a>
         </div>
         <ul class="checks" aria-label="Servicios y precios">
@@ -398,64 +416,81 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
 
   <!-- MARQUEE -->
   <div class="marquee" aria-hidden="true">
-    <div class="mq"><span id="mqServices">KAI<i>/</i>Web $30<i>/</i>Branding $15<i>/</i>Asistente $5 al mes<i>/</i>R/DEV /NEXO<i>/</i>KAI<i>/</i>Web $30<i>/</i>Branding $15<i>/</i>Asistente $5 al mes<i>/</i>R/DEV /NEXO<i>/</i></span></div>
+    <div class="mq"><span id="mqServices">VEX gratis<i>/</i>KAI premium<i>/</i>Web $30<i>/</i>Branding $15<i>/</i>Asistente $5 al mes<i>/</i>R/DEV /NEXO<i>/</i>VEX gratis<i>/</i>KAI premium<i>/</i>Web $30<i>/</i>Branding $15<i>/</i>Asistente $5 al mes<i>/</i>R/DEV /NEXO<i>/</i></span></div>
     <div class="mq rev"><span>Tu negocio<i>/</i>Tu marca<i>/</i>Tu agente<i>/</i>Tu web<i>/</i>En un solo sistema<i>/</i>Tu negocio<i>/</i>Tu marca<i>/</i>Tu agente<i>/</i>Tu web<i>/</i>En un solo sistema<i>/</i></span></div>
   </div>
 
-  <!-- KAI -->
+  <!-- AGENTES -->
   <section id="kai">
     <div class="wrap kai-grid">
       <div class="kai-copy" data-rev>
-        <span class="path">rdev/<b>agente-01</b></span>
-        <h2>Conoce a KAI, tu <span class="stroke">agente.</span></h2>
-        <p class="lead">KAI es el primer agente de R/DEV /NEXO. Es futurista, preciso y habla claro: está para que tu negocio tenga lo que necesita, sin enredos ni tecnicismos.</p>
+        <span class="path">rdev/<b>agentes</b></span>
+        <h2>Dos agentes. Uno <span class="stroke">gratis</span>, uno premium.</h2>
+        <p class="lead">En R/DEV /NEXO tienes dos agentes: <b>VEX</b>, gratuito, responde al instante preguntas comunes; y <b>KAI</b>, premium, se activa en tu cuenta con el plan Asistente virtual y trabaja bajo las directrices de R/DEV.</p>
         <ol class="kai-points">
           <li>
             <span>01</span>
             <div>
-              <h3>Te orienta</h3>
-              <p>Habla con KAI dentro de tu cuenta: te ayuda a ver qué le falta a tu negocio para verse y vender mejor y cuál de los tres módulos te conviene.</p>
+              <h3>VEX responde gratis</h3>
+              <p>Preguntas comunes sobre /NEXO: servicios, precios, pagos, entregas, ideas, feed y tu cuenta. Sin costo y sin activación, todos los días.</p>
             </div>
           </li>
           <li>
             <span>02</span>
             <div>
-              <h3>Toma tu solicitud</h3>
-              <p>Arma tu solicitud con el precio claro y la deja lista para arrancar.</p>
+              <h3>KAI es premium</h3>
+              <p>Se activa en tu cuenta cuando el plan Asistente virtual (<span data-inline-price="assistant">$5</span>/mes) está pagado. Es mensual por mes calendario: vence el día 1 de cada mes y se renueva desde tu cuenta.</p>
             </div>
           </li>
           <li>
             <span>03</span>
             <div>
-              <h3>Se queda contigo</h3>
-              <p>Con el plan Asistente virtual (<span data-inline-price="assistant">$5</span>/mes), KAI edita tu página web y te da consejos cuando lo necesites.</p>
+              <h3>KAI también es usuario</h3>
+              <p>KAI tiene su propio perfil en la comunidad (<b>@kai</b>): publica avances, comparte trabajos y comenta en el feed como un usuario real, siempre bajo control de R/DEV.</p>
             </div>
           </li>
         </ol>
         <div class="hero-actions">
-          <a class="btn" href="#servicios">Contratar a KAI <span class="arr">→</span></a>
-          <a class="btn btn-ghost" href="#proceso">Cómo funciona</a>
+          <a class="btn" href="app.html#/kai/vex">Probar VEX gratis <span class="arr">→</span></a>
+          <a class="btn btn-ghost" href="app.html#/agentes">Ver agentes y servicios</a>
         </div>
       </div>
-      <aside class="agent-card" data-rev style="--d:.1s" aria-label="Ficha de KAI">
-        <div class="agent-top">
-          <img class="agent-avatar" src="assets/kai-avatar.jpg" alt="" width="72" height="72" loading="lazy" decoding="async">
-          <div class="agent-id">
-            <span class="label">Agente 01</span>
-            <h3>KAI</h3>
-            <small>Futurista</small>
+      <div class="kai-aside" data-rev style="--d:.1s">
+        <aside class="agent-card agent-card--kai" aria-label="Ficha de KAI">
+          <div class="agent-top">
+            <img class="agent-avatar" src="assets/kai-avatar.jpg" alt="" width="72" height="72" loading="lazy" decoding="async">
+            <div class="agent-id">
+              <span class="label">Agente 01 · Premium</span>
+              <h3>KAI</h3>
+              <small>Plan Asistente · <span data-inline-price="assistant">$5</span>/mes</small>
+            </div>
           </div>
-        </div>
-        <p class="agent-quote">“¿Por dónde empezamos?”</p>
-        <dl class="agent-facts">
-          <div><dt>Hace</dt><dd>Web, marca y asistente</dd></div>
-          <div><dt>Servicios</dt><dd id="kaiPrices">Web $30 · Branding $15<br>Asistente $5/mes</dd></div>
-          <div><dt>Dónde</dt><dd>Dentro de R/DEV /NEXO</dd></div>
-          <div><dt>Chat</dt><dd>En tu cuenta, cuando quieras</dd></div>
-          <div><dt>Trato</dt><dd>Directo, claro, sin humo</dd></div>
-        </dl>
-        <a class="btn btn-ghost btn-sm" href="#servicios">Ver servicios de KAI <span class="arr">→</span></a>
-      </aside>
+          <div class="agent-meters">
+            <div class="ag-meter"><div class="ag-meter-head"><span>Inteligencia</span><b>Alta</b></div><div class="ag-meter-track"><span style="width:92%"></span></div></div>
+            <div class="ag-meter"><div class="ag-meter-head"><span>Rapidez al responder</span><b>Buena</b></div><div class="ag-meter-track"><span style="width:74%"></span></div></div>
+            <div class="ag-meter"><div class="ag-meter-head"><span>Costo mensual</span><b id="kaiPlanPrice">$5/mes</b></div><div class="ag-meter-track"><span style="width:100%"></span></div></div>
+          </div>
+          <p class="agent-status">Disponible en tu cuenta con el plan Asistente pagado. <b>Vence el día 1 de cada mes.</b></p>
+          <a class="btn btn-ghost btn-sm" href="app.html#/agentes">Activar KAI en mi cuenta <span class="arr">→</span></a>
+        </aside>
+        <aside class="agent-card agent-card--vex" aria-label="Ficha de VEX">
+          <div class="agent-top">
+            <img class="agent-avatar is-vex" src="assets/vex.svg" alt="" width="72" height="72" loading="lazy" decoding="async">
+            <div class="agent-id">
+              <span class="label">Agente 02 · Gratis</span>
+              <h3>VEX</h3>
+              <small>Preguntas comunes</small>
+            </div>
+          </div>
+          <div class="agent-meters">
+            <div class="ag-meter"><div class="ag-meter-head"><span>Inteligencia</span><b>Básica</b></div><div class="ag-meter-track"><span style="width:38%"></span></div></div>
+            <div class="ag-meter"><div class="ag-meter-head"><span>Rapidez al responder</span><b>Inmediata</b></div><div class="ag-meter-track"><span style="width:100%"></span></div></div>
+            <div class="ag-meter"><div class="ag-meter-head"><span>Costo mensual</span><b>Gratis</b></div><div class="ag-meter-track"><span class="is-zero"></span></div></div>
+          </div>
+          <p class="agent-status"><b>Disponible siempre.</b> Sin costo y sin activación. No da atención personalizada.</p>
+          <a class="btn btn-ghost btn-sm" href="app.html#/kai/vex">Hablar con VEX gratis <span class="arr">→</span></a>
+        </aside>
+      </div>
     </div>
   </section>
 
@@ -529,8 +564,8 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
         </article>
         <article class="eco-card" data-rev style="--d:.06s">
           <span class="eco-no">02</span>
-          <h3>Habla con KAI</h3>
-          <p>Chatea con KAI dentro de tu cuenta: te orienta y resuelve dudas de servicios, pago y entrega. R/DEV puede responderte por ahí.</p>
+          <h3>Habla con VEX o KAI</h3>
+          <p>VEX responde gratis las preguntas comunes. KAI es premium y se activa con el plan Asistente. R/DEV también puede responderte por ahí.</p>
           <span class="eco-tag">Activo</span>
         </article>
         <article class="eco-card" data-rev style="--d:.09s">
@@ -609,7 +644,7 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
         <li data-rev style="--d:.03s">
           <span class="step-no">01</span>
           <h3>Elige tu módulo</h3>
-          <p>Mira los tres servicios y toca “Contratar” en el que quieras. Si tienes dudas, pregúntale a KAI o escríbeme por Instagram.</p>
+          <p>Mira los tres servicios y toca “Contratar” en el que quieras. Si tienes dudas, pregúntale a VEX (gratis) o a KAI (premium), o escríbeme por Instagram.</p>
         </li>
         <li data-rev style="--d:.07s">
           <span class="step-no">02</span>
@@ -624,7 +659,7 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
         <li data-rev style="--d:.15s">
           <span class="step-no">04</span>
           <h3>Recibe tu entrega y sigue con KAI</h3>
-          <p>Cuando esté listo, verás tu entrega y el estado de tu pago en “Mis contrataciones”. Si contratas el Asistente virtual, KAI edita tu web y te da consejos cada mes.</p>
+          <p>Cuando esté listo, verás tu entrega y el estado de tu pago en “Mis contrataciones”. Si contratas el Asistente virtual, KAI edita tu web y te da consejos cada mes; el plan vence el día 1 y se renueva desde tu cuenta.</p>
         </li>
       </ol>
     </div>
@@ -640,11 +675,15 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
       <div class="faq" data-rev>
         <details open>
           <summary>¿Qué es R/DEV /NEXO? <span class="plus" aria-hidden="true">+</span></summary>
-          <p>Es la casa digital de R/DEV: un sistema donde tu negocio consigue su web, su marca y un asistente virtual, con KAI como primer agente. Aquí entras a tu cuenta, contratas, sigues tus pagos y entregas, publicas ideas y ves trabajos reales.</p>
+          <p>Es la casa digital de R/DEV: un sistema donde tu negocio consigue su web, su marca y un asistente virtual, con dos agentes: VEX (gratis) y KAI (premium). Aquí entras a tu cuenta, contratas, sigues tus pagos y entregas, publicas ideas y ves trabajos reales.</p>
         </details>
         <details>
           <summary>¿Quién es KAI? <span class="plus" aria-hidden="true">+</span></summary>
-          <p>KAI es el agente encargado de /NEXO. Es futurista, preciso y habla claro: te orienta, arma tu solicitud, te responde en el chat de tu cuenta y —si contratas el plan Asistente— edita tu web y te da consejos. Solo responde a las directrices de R/DEV.</p>
+          <p>KAI es el agente encargado de /NEXO. Es premium: se activa en tu cuenta con el plan Asistente virtual ($5/mes), es mensual por mes calendario y vence el día 1 de cada mes. Te orienta, arma tu solicitud, edita tu web y te da consejos. También tiene su propio perfil en la comunidad (@kai), donde publica y comenta bajo control de R/DEV. Solo responde a las directrices de R/DEV.</p>
+        </details>
+        <details>
+          <summary>¿Qué es VEX? <span class="plus" aria-hidden="true">+</span></summary>
+          <p>VEX es el agente gratuito de /NEXO. Responde al instante preguntas comunes sobre servicios, precios, pagos, entregas, ideas, feed y tu cuenta. No tiene costo ni requiere activación; para atención personalizada está KAI con el plan Asistente.</p>
         </details>
         <details>
           <summary>¿Quién controla a KAI? <span class="plus" aria-hidden="true">+</span></summary>
@@ -656,11 +695,11 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
         </details>
         <details>
           <summary>¿Ya puedo crear mi cuenta? <span class="plus" aria-hidden="true">+</span></summary>
-          <p>Sí. Entra a <a href="app.html">tu cuenta en /NEXO</a> y crea una gratis con un usuario y una clave, sin correo ni tarjeta. Ya puedes tener tu perfil, publicar en el feed, seguir personas, explorar, hablar con KAI, registrar ideas, ver trabajos y seguir tus contrataciones.</p>
+          <p>Sí. Entra a <a href="app.html">tu cuenta en /NEXO</a> y crea una gratis con un usuario y una clave, sin correo ni tarjeta. Ya puedes tener tu perfil, publicar en el feed, seguir personas, explorar, hablar con VEX o KAI, registrar ideas, ver trabajos y seguir tus contrataciones.</p>
         </details>
         <details>
           <summary>¿Cómo contrato? <span class="plus" aria-hidden="true">+</span></summary>
-          <p>Entra a tu cuenta, ve a “Servicios” y toca “Contratar” en el módulo que quieras. Tu solicitud queda registrada y R/DEV te escribe por Instagram (@rdev.lab) para coordinar el pago y los siguientes pasos. También puedes preguntarle a KAI desde el chat.</p>
+          <p>Entra a tu cuenta, ve a “Agentes y servicios” y toca “Contratar” en el módulo que quieras. Tu solicitud queda registrada y R/DEV te escribe por Instagram (@rdev.lab) para coordinar el pago y los siguientes pasos. También puedes preguntarle a VEX o a KAI desde el chat.</p>
         </details>
         <details>
           <summary>¿Cómo veo mi pago y mi entrega? <span class="plus" aria-hidden="true">+</span></summary>
@@ -699,7 +738,7 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
         <span class="foot-sub">/NEXO</span>
       </a>
       <nav class="foot-links" aria-label="Pie de página">
-        <a href="#kai">KAI</a>
+        <a href="#kai">Agentes</a>
         <a href="#servicios">Servicios</a>
         <a href="#ecosistema">Ecosistema</a>
         <a href="#proyectos">Proyectos</a>
@@ -805,11 +844,13 @@ dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px)
     });
     const kai = $('#kaiPrices');
     if (kai) kai.innerHTML = `Web ${priceOf('web')} · Branding ${priceOf('brand')}<br>Asistente ${priceOf('assistant')}${perMonth('assistant') ? '/mes' : ' ' + periodOf('assistant')}`;
+    const kaiPlan = $('#kaiPlanPrice');
+    if (kaiPlan) kaiPlan.textContent = `${priceOf('assistant')}${perMonth('assistant') ? '/mes' : ''}`;
     const faq = $('#faqPrices');
     if (faq) faq.textContent = `Creación de una web: ${priceOf('web')}. Manual de marca + branding completo: ${priceOf('brand')}. Asistente virtual: ${priceOf('assistant')} ${perMonth('assistant') ? 'al mes' : periodOf('assistant')}. Los precios son en dólares (USD).`;
     const mq = $('#mqServices');
     if (mq) {
-      const seq = ['KAI', `Web ${priceOf('web')}`, `Branding ${priceOf('brand')}`, `Asistente ${priceOf('assistant')} ${perMonth('assistant') ? 'al mes' : periodOf('assistant')}`, 'R/DEV /NEXO'];
+      const seq = ['VEX gratis', 'KAI premium', `Web ${priceOf('web')}`, `Branding ${priceOf('brand')}`, `Asistente ${priceOf('assistant')} ${perMonth('assistant') ? 'al mes' : periodOf('assistant')}`, 'R/DEV /NEXO'];
       mq.innerHTML = seq.concat(seq).map(t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;')).join('<i>/</i>') + '<i>/</i>';
     }
     const go = $('#hireGo');

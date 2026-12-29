@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240" role="img" aria-label="VEX, agente gratuito de R/DEV /NEXO">
+  <defs>
+    <linearGradient id="vexV" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset=".5" stop-color="#EEEEEB"/>
+      <stop offset="1" stop-color="#FFD60A"/>
+    </linearGradient>
+    <pattern id="vexGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M20 0H0V20" fill="none" stroke="#1c1c1f" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="240" height="240" fill="#050505"/>
+  <rect width="240" height="240" fill="url(#vexGrid)"/>
+  <circle cx="120" cy="120" r="106" fill="#08080a" stroke="#FFD60A" stroke-width="2"/>
+  <circle cx="120" cy="120" r="92" fill="none" stroke="#2b2b2f" stroke-width="1" stroke-dasharray="3 9"/>
+  <path d="M120 6v14M120 220v14M6 120h14M220 120h14" stroke="#FFD60A" stroke-width="2" stroke-linecap="square"/>
+  <g opacity=".55" fill="#FFD60A">
+    <rect x="30" y="62" width="10" height="2"/>
+    <rect x="30" y="68" width="6" height="2"/>
+    <rect x="200" y="172" width="10" height="2"/>
+    <rect x="204" y="178" width="6" height="2"/>
+  </g>
+  <path d="M56 68h38l26 68 26-68h38l-46 104h-36z" fill="url(#vexV)"/>
+  <path d="M107 100h26l-13 32z" fill="#FFD60A"/>
+  <path d="M56 68h38l8 21H72z" fill="#050505" opacity=".2"/>
+  <path d="M146 68h38l-30 21-8-21z" fill="#050505" opacity=".2"/>
+</svg>

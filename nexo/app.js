@@ -55,6 +55,22 @@
     trabajos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13"/><path d="M8 7V5h8v2M3 12h18"/></svg>'
   };
 
+  /* Agentes de /NEXO: KAI (premium, plan Asistente) y VEX (gratuito, preguntas comunes) */
+  const AGENT_META = {
+    kai: {
+      code: 'kai', no: '01', name: 'KAI', tag: 'Premium',
+      avatar: 'assets/kai-avatar.jpg', photo: 'assets/kai.jpg',
+      iq: 92, iqLabel: 'Alta', speed: 74, speedLabel: 'Buena', costPct: 100,
+      desc: 'El agente encargado de /NEXO. Solo responde a las directrices de R/DEV. Te atiende en tu cuenta cuando el plan Asistente está activo y te ayuda con tu web cada mes.'
+    },
+    vex: {
+      code: 'vex', no: '02', name: 'VEX', tag: 'Gratis',
+      avatar: 'assets/vex.svg', photo: 'assets/vex.svg',
+      iq: 38, iqLabel: 'Básica', speed: 100, speedLabel: 'Inmediata', costPct: 0,
+      desc: 'El agente gratuito de /NEXO. Responde al instante preguntas comunes sobre servicios, precios, pagos, entregas, ideas y tu cuenta. No da atención personalizada.'
+    }
+  };
+
   function priceLabel(n) {
     const num = Number(n) || 0;
     return '$' + (Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, ''));
@@ -89,7 +105,9 @@
     following: new Set(),
     feed: { kind: 'all', posts: [] },
     hires: [],
-    kai: { messages: [], announcement: '', busy: false },
+    kai: { messages: [], announcement: '', busy: false, agent: 'kai' },
+    kaiProfile: null,
+    comments: { open: [], byPost: {} },
     ideas: { list: [], filter: 'todas' },
     works: [],
     admin: { tab: 'resumen', hires: [], posts: [], messages: [], works: [], ideas: [], announcement: '', chatUser: null },
@@ -118,6 +136,38 @@
   const countFollowers = (id) => state.follows.filter(f => f.following_id === id).length;
   const countFollowing = (id) => state.follows.filter(f => f.follower_id === id).length;
   const isAdmin = () => state.me && state.me.role === 'admin';
+  const kaiProfile = () => state.kaiProfile || state.users.find(u => u.is_agent && u.username === 'kai') || null;
+  const startOfMonth = (d = new Date()) => new Date(d.getFullYear(), d.getMonth(), 1);
+  const startOfNextMonth = (d = new Date()) => new Date(d.getFullYear(), d.getMonth() + 1, 1);
+
+  function assistantPriceLabel() {
+    const a = serviceByCode('assistant') || { price_usd: 5, period: 'al mes' };
+    return /mes/i.test(a.period || '') ? `${priceLabel(a.price_usd)}/mes` : `${priceLabel(a.price_usd)} ${a.period || ''}`.trim();
+  }
+
+  /* Acceso a KAI: plan Asistente pagado en el mes en curso. Vence el día 1 de cada mes. */
+  function kaiAccess() {
+    const hs = (state.hires || []).filter(h => h.service_code === 'assistant' && h.status !== 'cancelado');
+    const paid = hs.filter(h => h.payment_status === 'pagado');
+    const byPaid = (a, b) => new Date(b.paid_at || b.created_at) - new Date(a.paid_at || a.created_at);
+    const m0 = startOfMonth();
+    const valid = paid.filter(h => {
+      const t = new Date(h.paid_at || h.created_at);
+      return !isNaN(t) && t >= m0;
+    }).sort(byPaid)[0] || null;
+    const old = valid ? null : (paid.slice().sort(byPaid)[0] || null);
+    const pending = !valid ? (hs.find(h => (h.payment_status || 'pendiente') === 'pendiente') || null) : null;
+    return {
+      active: !!valid,
+      hire: valid,
+      expired: !!old && !pending,
+      expiredAt: old ? new Date(old.paid_at || old.created_at) : null,
+      pending: !!pending,
+      hasPending: !!pending,
+      until: startOfNextMonth(),
+      monthStart: m0
+    };
+  }
 
   function findPostById(id) {
     return state.feed.posts.find(p => p.id === id) || state.admin.posts.find(p => p.id === id) || null;
@@ -132,7 +182,7 @@
 
   async function loadUsersAndFollows() {
     const [pr, fr] = await Promise.all([
-      sb.from('profiles').select('id, username, display_name, bio, role, suspended, created_at').order('created_at', { ascending: true }),
+      sb.from('profiles').select('id, username, display_name, bio, role, suspended, is_agent, created_at').order('created_at', { ascending: true }),
       sb.from('follows').select('follower_id, following_id, created_at')
     ]);
     if (!pr.error && pr.data) state.users = pr.data;
@@ -140,13 +190,33 @@
     if (state.me) state.following = new Set(state.follows.filter(f => f.follower_id === state.me.id).map(f => f.following_id));
   }
 
+  async function loadKaiProfile() {
+    const { data } = await sb.from('profiles')
+      .select('id, username, display_name, bio, role, suspended, is_agent, created_at')
+      .eq('username', 'kai').eq('is_agent', true).maybeSingle();
+    if (data) state.kaiProfile = data;
+  }
+
+  const commentCount = (p) => (Array.isArray(p.comments) && p.comments[0] ? Number(p.comments[0].count) || 0 : 0);
+
   async function loadFeedPosts() {
     const { data, error } = await sb.from('posts')
-      .select('id, content, created_at, author_id, author:profiles!posts_author_id_fkey(id, username, display_name, role, suspended), likes(user_id)')
+      .select('id, content, created_at, author_id, author:profiles!posts_author_id_fkey(id, username, display_name, role, suspended, is_agent), likes(user_id), comments(count)')
       .order('created_at', { ascending: false })
       .limit(150);
     if (error) { toast('No se pudo cargar el feed.'); return; }
-    state.feed.posts = (data || []).map(p => ({ ...p, likes: Array.isArray(p.likes) ? p.likes : [] }));
+    state.feed.posts = (data || []).map(p => {
+      const comment_count = commentCount(p);
+      return { ...p, likes: Array.isArray(p.likes) ? p.likes : [], comment_count };
+    });
+  }
+
+  async function loadComments(postId) {
+    const { data, error } = await sb.from('comments')
+      .select('id, post_id, author_id, content, created_at, author:profiles!comments_author_id_fkey(id, username, display_name, role, is_agent)')
+      .eq('post_id', postId).order('created_at', { ascending: true }).limit(200);
+    state.comments.byPost[postId] = (!error && Array.isArray(data)) ? data : [];
+    return state.comments.byPost[postId];
   }
 
   async function loadMyHires() {
@@ -182,8 +252,8 @@
   async function loadAdminData() {
     const [hi, po, pr, fr, me, wo, id, ks] = await Promise.all([
       sb.from('hires').select('*').order('created_at', { ascending: false }),
-      sb.from('posts').select('id, content, created_at, author_id, author:profiles!posts_author_id_fkey(id, username, display_name, role), likes(user_id)').order('created_at', { ascending: false }).limit(300),
-      sb.from('profiles').select('id, username, display_name, bio, role, suspended, created_at').order('created_at', { ascending: true }),
+      sb.from('posts').select('id, content, created_at, author_id, author:profiles!posts_author_id_fkey(id, username, display_name, role, is_agent), likes(user_id), comments(count)').order('created_at', { ascending: false }).limit(300),
+      sb.from('profiles').select('id, username, display_name, bio, role, suspended, is_agent, created_at').order('created_at', { ascending: true }),
       sb.from('follows').select('follower_id, following_id, created_at'),
       sb.from('messages').select('*').order('created_at', { ascending: true }).limit(800),
       sb.from('works').select('*').order('sort', { ascending: true }).order('created_at', { ascending: false }),
@@ -191,7 +261,7 @@
       sb.from('kai_settings').select('announcement').eq('id', 1).maybeSingle()
     ]);
     if (hi.error || po.error || pr.error) { toast('No se pudo cargar el panel de admin.'); return; }
-    state.admin.posts = (po.data || []).map(p => ({ ...p, likes: Array.isArray(p.likes) ? p.likes : [] }));
+    state.admin.posts = (po.data || []).map(p => ({ ...p, likes: Array.isArray(p.likes) ? p.likes : [], comment_count: commentCount(p) }));
     if (pr.data) state.users = pr.data;
     if (fr.data) state.follows = fr.data;
     const byId = new Map(state.users.map(u => [u.id, u]));
@@ -203,15 +273,18 @@
   }
 
   async function ensureRouteData(route, params) {
-    if (route === 'inicio') { await Promise.all([loadFeedPosts(), loadMyHires(), loadWorks()]); }
-    else if (route === 'feed') { await loadFeedPosts(); }
+    if (route === 'inicio') { await Promise.all([loadFeedPosts(), loadMyHires(), loadWorks(), loadKaiProfile()]); }
+    else if (route === 'feed') { await Promise.all([loadFeedPosts(), loadKaiProfile()]); }
     else if (route === 'explorar') { await loadUsersAndFollows(); }
-    else if (route === 'agentes') { await loadServices(); }
-    else if (route === 'kai') { await Promise.all([loadKaiChat(), loadServices()]); }
+    else if (route === 'agentes') { await Promise.all([loadServices(), loadMyHires(), loadKaiProfile()]); }
+    else if (route === 'kai') {
+      if (params && (params.agent === 'vex' || params.agent === 'kai')) state.kai.agent = params.agent;
+      await Promise.all([loadKaiChat(), loadServices(), loadMyHires(), loadKaiProfile()]);
+    }
     else if (route === 'ideas') { await loadIdeas(); }
     else if (route === 'trabajos') { await loadWorks(); }
     else if (route === 'contrataciones') { await loadMyHires(); }
-    else if (route === 'perfil') { await Promise.all([loadFeedPosts(), loadUsersAndFollows(), loadMyHires()]); }
+    else if (route === 'perfil') { await Promise.all([loadFeedPosts(), loadUsersAndFollows(), loadMyHires(), loadKaiProfile()]); }
     else if (route === 'admin') { await Promise.all([loadAdminData(), loadServices(true), loadMyHires()]); }
     else if (route === 'user') {
       await loadUsersAndFollows();
@@ -225,7 +298,8 @@
     state.users = []; state.follows = []; state.following = new Set();
     state.feed = { kind: 'all', posts: [] };
     state.hires = [];
-    state.kai = { messages: [], announcement: '', busy: false };
+    state.kai = { messages: [], announcement: '', busy: false, agent: 'kai' };
+    state.comments = { open: [], byPost: {} };
     state.ideas = { list: [], filter: 'todas' };
     state.works = [];
     state.admin = { tab: 'resumen', hires: [], posts: [], messages: [], works: [], ideas: [], announcement: '', chatUser: null };
@@ -244,8 +318,13 @@
     if (!['inicio', 'feed', 'explorar', 'agentes', 'kai', 'ideas', 'trabajos', 'contrataciones', 'perfil', 'admin', 'user'].includes(route)) route = 'inicio';
     if (route === 'user' && !username) route = 'explorar';
     if (route === 'admin' && !(state.me && state.me.role === 'admin')) route = 'inicio';
+    let agent;
+    if (route === 'kai') {
+      const sub = (parts[1] || '').toLowerCase();
+      agent = sub === 'vex' ? 'vex' : (sub ? 'kai' : undefined);
+    }
     state.route = route;
-    state.params = { username };
+    state.params = { username, agent };
   }
 
   async function applySession(session) {
@@ -269,7 +348,7 @@
     if (profile.suspended) { state.suspended = true; renderSuspended(); return; }
     state.suspended = false;
     state.profileEdit = false;
-    await Promise.all([loadUsersAndFollows(), loadServices()]);
+    await Promise.all([loadUsersAndFollows(), loadServices(), loadKaiProfile()]);
     parseRoute();
     await ensureRouteData(state.route, state.params);
     renderShell({ scroll: true });
@@ -298,8 +377,15 @@
   }
   function avatarHTML(user, extra = '') {
     const initial = ((user && (user.display_name || user.username)) || '?').trim().charAt(0).toUpperCase() || '?';
-    const cls = 'avatar' + (extra ? ' ' + extra : '') + (user && user.role === 'admin' ? ' is-admin' : '');
+    const cls = 'avatar' + (extra ? ' ' + extra : '') + (user && user.role === 'admin' ? ' is-admin' : '') + (user && user.is_agent ? ' is-agent' : '');
+    if (user && user.is_agent) return `<span class="${cls}" aria-hidden="true"><img src="${esc(AGENT_META.kai.avatar)}" alt=""></span>`;
     return `<span class="${cls}" aria-hidden="true">${esc(initial)}</span>`;
+  }
+  function roleChipHTML(u) {
+    if (!u) return '';
+    if (u.role === 'admin') return '<span class="chip chip--admin">Admin</span>';
+    if (u.is_agent) return '<span class="chip chip--agent">Agente KAI</span>';
+    return '';
   }
   function followBtnHTML(user, size = 'btn-sm') {
     if (!user || !state.me || user.id === state.me.id || user.suspended) return '';
@@ -325,16 +411,52 @@
 
   function composerHTML(placeholder = '¿Qué está pasando en tu negocio?') {
     const draft = state.draft || '';
+    const asKai = isAdmin() && kaiProfile()
+      ? `<label class="as-kai" title="Solo admin: publicar con el perfil de KAI"><input type="checkbox" name="as_kai" value="1"><span>como <b>KAI</b> <em>@kai</em></span></label>`
+      : '';
     return `<form class="card composer js-composer" autocomplete="off">
       <div class="composer-top">
         ${avatarHTML(state.me)}
         <textarea id="composerText" class="composer-input" name="content" rows="2" maxlength="600" placeholder="${esc(placeholder)}" aria-label="Escribir publicación">${esc(draft)}</textarea>
       </div>
       <div class="composer-foot">
-        <span class="composer-count" id="composerCount">${draft.length}/600</span>
+        <div class="composer-meta">${asKai}<span class="composer-count" id="composerCount">${draft.length}/600</span></div>
         <button class="btn btn-sm" type="submit">Publicar <span class="arr">→</span></button>
       </div>
     </form>`;
+  }
+
+  function kaiComposerHTML() {
+    const kp = kaiProfile();
+    if (!isAdmin() || !kp) return '';
+    const draft = state.draft || '';
+    return `<form class="card composer composer--kai js-composer" data-as-kai="1" autocomplete="off">
+      <div class="composer-top">
+        ${avatarHTML(kp)}
+        <textarea id="composerText" class="composer-input" name="content" rows="2" maxlength="600" placeholder="Escribe una publicación como KAI para el feed…" aria-label="Publicar como KAI">${esc(draft)}</textarea>
+      </div>
+      <div class="composer-foot">
+        <div class="composer-meta"><span class="hint" style="color:var(--volt)">Publicando como KAI · @kai</span><span class="composer-count" id="composerCount">${draft.length}/600</span></div>
+        <button class="btn btn-sm" type="submit">Publicar como KAI <span class="arr">→</span></button>
+      </div>
+    </form>`;
+  }
+
+  function commentHTML(c) {
+    const a = c.author || { username: '?', display_name: 'Usuario' };
+    const canDel = c.author_id === state.me.id || isAdmin();
+    return `<div class="comment">
+      <a class="avatar-link" href="#/u/${esc(a.username)}" aria-label="Ver perfil de ${esc(a.display_name || a.username)}">${avatarHTML(a, 'avatar--xs')}</a>
+      <div class="comment-body">
+        <div class="comment-head">
+          <a class="comment-author" href="#/u/${esc(a.username)}">${esc(a.display_name || a.username)}</a>
+          ${roleChipHTML(a)}
+          <span class="comment-meta">@${esc(a.username)} · ${esc(timeAgo(c.created_at))}</span>
+          ${canDel ? `<button class="post-del comment-del" type="button" data-action="comment-del" data-comment="${esc(c.id)}" data-post="${esc(c.post_id)}">Eliminar</button>` : ''}
+        </div>
+        <p class="comment-text">${esc(c.content)}</p>
+      </div>
+    </div>`;
   }
 
   function postHTML(p) {
@@ -343,11 +465,24 @@
     const count = p.likes.length;
     const canDel = p.author_id === state.me.id || isAdmin();
     const own = p.author_id === state.me.id;
+    const cCount = p.comment_count != null ? p.comment_count : commentCount(p);
+    const open = state.comments.open.includes(p.id);
+    const loaded = state.comments.byPost[p.id];
+    const commentsBlock = open ? `<section class="comments" aria-label="Comentarios">
+        ${loaded ? (loaded.length ? loaded.map(commentHTML).join('') : '<p class="comment-empty">Todavía no hay comentarios. Sé el primero.</p>') : '<p class="comment-empty">Cargando comentarios…</p>'}
+        <form class="comment-form" data-comment-post="${esc(p.id)}" autocomplete="off">
+          <div class="comment-row">
+            <input class="input" name="content" maxlength="500" placeholder="Escribe un comentario…" aria-label="Escribe un comentario" required>
+            <button class="btn btn-sm" type="submit">Comentar</button>
+          </div>
+          ${isAdmin() && kaiProfile() ? `<label class="as-kai"><input type="checkbox" name="as_kai" value="1"><span>Comentar como <b>KAI</b> <em>@kai</em></span></label>` : ''}
+        </form>
+      </section>` : '';
     return `<article class="post card" data-post-id="${esc(p.id)}">
       <header class="post-head">
         <a class="avatar-link" href="#/u/${esc(a.username)}" aria-label="Ver perfil de ${esc(a.display_name || a.username)}">${avatarHTML(a)}</a>
         <div class="post-who">
-          <div class="post-who-line"><a class="post-author" href="#/u/${esc(a.username)}">${esc(a.display_name || a.username)}</a>${a.role === 'admin' ? '<span class="chip chip--admin">Admin</span>' : ''}</div>
+          <div class="post-who-line"><a class="post-author" href="#/u/${esc(a.username)}">${esc(a.display_name || a.username)}</a>${roleChipHTML(a)}</div>
           <span class="post-meta">@${esc(a.username)} · ${timeAgo(p.created_at)}</span>
         </div>
         <div class="post-tools">
@@ -360,7 +495,11 @@
         <button class="act ${liked ? 'liked' : ''}" type="button" data-action="like" data-post="${esc(p.id)}" aria-pressed="${liked}" aria-label="Me gusta">
           <span class="act-heart" aria-hidden="true">${liked ? '♥' : '♡'}</span><span>Me gusta</span><span class="act-count">${count}</span>
         </button>
+        <button class="act ${open ? 'is-on' : ''}" type="button" data-action="comments-toggle" data-post="${esc(p.id)}" aria-expanded="${open}" aria-label="Comentarios">
+          <span class="act-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4z"/></svg></span><span>Comentarios</span><span class="act-count">${cCount}</span>
+        </button>
       </footer>
+      ${commentsBlock}
     </article>`;
   }
 
@@ -370,7 +509,7 @@
       <a class="avatar-link" href="#/u/${esc(u.username)}" aria-label="Ver perfil de ${esc(u.display_name || u.username)}">${avatarHTML(u, 'avatar--sm')}</a>
       <div class="suggest-id">
         <a class="suggest-name" href="#/u/${esc(u.username)}">${esc(u.display_name || u.username)}</a>
-        <span class="suggest-handle">@${esc(u.username)}${u.role === 'admin' ? ' · Admin' : ''}</span>
+        <span class="suggest-handle">@${esc(u.username)}${u.role === 'admin' ? ' · Admin' : (u.is_agent ? ' · Agente KAI' : '')}</span>
       </div>
       ${followBtnHTML(u, 'btn-xs')}
     </div>`).join('');
@@ -381,15 +520,20 @@
   }
 
   function kaiCardHTML() {
+    const acc = kaiAccess();
     return `<section class="card sec">
-      <span class="path">rdev/<b>agente-01</b></span>
-      <div class="row" style="gap:12px;flex-wrap:nowrap;align-items:center">
-        <img src="assets/kai-avatar.jpg" alt="" width="46" height="46" style="width:46px;height:46px;object-fit:cover;object-position:50% 20%;border-radius:50%;border:1px solid var(--volt);flex:none" loading="lazy">
-        <div><h3 class="sec-title" style="font-size:1.05rem">KAI</h3><p class="hint" style="margin-top:2px">Tu agente en /NEXO</p></div>
+      <span class="path">rdev/<b>agentes</b></span>
+      <div class="mini-agent">
+        <img src="assets/kai-avatar.jpg" alt="" width="38" height="38" loading="lazy">
+        <div><h3 class="sec-title" style="font-size:1rem">KAI</h3><p class="hint" style="margin-top:1px">Premium · ${esc(assistantPriceLabel())}${acc.active ? ' · activo' : ''}</p></div>
       </div>
-      <p style="font-size:.9rem;color:var(--soft);line-height:1.5">Habla con KAI dentro de tu cuenta: te orienta, te arma la solicitud y te acompaña.</p>
-      <a class="btn btn-sm btn-block" href="#/kai">Hablar con KAI <span class="arr">→</span></a>
-      <a class="btn btn-ghost btn-sm btn-block" href="#/agentes">Ver servicios</a>
+      <div class="mini-agent">
+        <img src="assets/vex.svg" alt="" width="38" height="38" loading="lazy">
+        <div><h3 class="sec-title" style="font-size:1rem">VEX</h3><p class="hint" style="margin-top:1px">Gratis · preguntas comunes</p></div>
+      </div>
+      <p style="font-size:.9rem;color:var(--soft);line-height:1.5">VEX responde al instante lo común. KAI es el agente premium: se activa en tu cuenta con el plan Asistente y vence el día 1 de cada mes.</p>
+      <a class="btn btn-sm btn-block" href="#/kai/vex">Hablar con VEX <span class="arr">→</span></a>
+      <a class="btn btn-ghost btn-sm btn-block" href="#/agentes">Comparar agentes y servicios</a>
     </section>`;
   }
 
@@ -477,7 +621,7 @@
         <div class="auth-copy">
           ${brandHTML('index.html')}
           <h1 class="auth-title">Tu negocio, con su propio <span class="stroke">agente.</span></h1>
-          <p class="lead">Entra a R/DEV /NEXO: tu nodo dentro del sistema. Publica en el feed, sigue personas, explora la comunidad, habla con KAI y contrata desde tu cuenta.</p>
+          <p class="lead">Entra a R/DEV /NEXO: tu nodo dentro del sistema. Publica en el feed, sigue personas, explora la comunidad, habla con VEX o KAI y contrata desde tu cuenta.</p>
           <ul class="auth-checks" aria-label="Servicios">
             <li>Web $30</li><li>Branding $15</li><li>Asistente $5/mes</li>
           </ul>
@@ -582,8 +726,8 @@
       ['inicio', '01', 'Inicio', '#/inicio'],
       ['feed', '02', 'Feed', '#/feed'],
       ['explorar', '03', 'Explorar', '#/explorar'],
-      ['kai', '04', 'KAI', '#/kai'],
-      ['agentes', '05', 'Servicios', '#/agentes'],
+      ['agentes', '04', 'Agentes', '#/agentes'],
+      ['kai', '05', 'Chat', '#/kai'],
       ['ideas', '06', 'Ideas', '#/ideas'],
       ['trabajos', '07', 'Trabajos', '#/trabajos'],
       ['contrataciones', '08', 'Contrataciones', '#/contrataciones'],
@@ -595,7 +739,7 @@
       ? `<a class="side-link ${active === 'admin' ? 'is-on' : ''}" href="#/admin"${active === 'admin' ? ' aria-current="page"' : ''}><span class="side-no">10</span>Admin<span class="side-admin">ADMIN</span></a>`
       : '');
     const tabs = [
-      ['inicio', 'Inicio', ICON.inicio], ['feed', 'Feed', ICON.feed], ['kai', 'KAI', ICON.kai],
+      ['inicio', 'Inicio', ICON.inicio], ['feed', 'Feed', ICON.feed], ['kai', 'Chat', ICON.kai],
       ['ideas', 'Ideas', ICON.ideas], ['perfil', 'Perfil', ICON.perfil]
     ].map(([key, label, icon]) =>
       `<a class="tab ${active === key ? 'is-on' : ''}" href="#/${key}"${active === key ? ' aria-current="page"' : ''}>${icon}<span>${label}</span></a>`
@@ -656,7 +800,7 @@
       ['Publicaciones', myPosts.length, 'tuyas', '#/perfil'],
       ['Seguidores', countFollowers(me.id), 'personas', '#/perfil'],
       ['Siguiendo', state.following.size, 'cuentas', '#/explorar'],
-      ['Contrataciones', state.hires.length, 'con KAI', '#/contrataciones']
+      ['Contrataciones', state.hires.length, 'servicios', '#/contrataciones']
     ];
     const statHTML = stats.map(([k, v, s, href]) => `<a class="stat" href="${href}"><span class="stat-k">${k}</span><span class="stat-v${k === 'Contrataciones' && v > 0 ? ' hot' : ''}">${v}</span><span class="stat-s">${s}</span></a>`).join('');
     const hiresHTML = hires.length ? hires.map(h => {
@@ -666,18 +810,18 @@
         <div class="suggest-id"><span class="suggest-name">${esc(svc ? svc.name : h.service_code)}</span><span class="suggest-handle">${priceLabel(h.price_usd)} USD · ${esc(h.period)}</span></div>
         <span class="chip chip--${esc(h.status)}">${esc(st.label)}</span>
       </a>`;
-    }).join('') : `<p class="hint">Aún no has contratado a KAI. Mira los servicios y empieza por el que necesites.</p>`;
+    }).join('') : `<p class="hint">Aún no has contratado ningún servicio. Mira los agentes y servicios y empieza por el que necesites.</p>`;
     const recentHTML = recent.length ? recent.map(p => postHTML(p)).join('') : emptyHTML('Todavía no hay publicaciones', 'Sé el primero en contar algo. Escribe arriba y aparece en el feed.', '');
     const quickHTML = [
-      ['rdev/chat', 'Habla con KAI', 'Pregúntale qué necesitas', '#/kai'],
-      ['rdev/servicios', 'Servicios', 'Web, marca y asistente', '#/agentes'],
+      ['rdev/chat', 'Habla con los agentes', 'VEX gratis · KAI premium', '#/kai/vex'],
+      ['rdev/agentes', 'Agentes y servicios', 'Compara, elige y contrata', '#/agentes'],
       ['rdev/trabajos', 'Trabajos', 'Proyectos reales', '#/trabajos'],
       ['rdev/ideas', 'Ideas', 'Anota y sigue su estado', '#/ideas']
     ].map(([k, t, s, href]) => `<a class="quick-card" href="${href}"><span class="quick-k">${esc(k)}</span><span class="quick-t">${esc(t)}</span><span class="quick-s">${esc(s)}</span></a>`).join('');
     return `<header class="view-head">
         ${pathHTML('inicio')}
         <h1 class="view-title">Hola, ${esc(me.display_name || me.username)}.</h1>
-        <p class="view-sub">Tu panel de control en R/DEV /NEXO. Habla con KAI, sigue tus pagos y entregas, publica y comparte ideas.</p>
+        <p class="view-sub">Tu panel de control en R/DEV /NEXO. Habla con VEX o KAI, sigue tus pagos y entregas, publica, comenta y comparte ideas.</p>
       </header>
       ${adminMiniBanner()}
       <div class="stat-grid">${statHTML}</div>
@@ -694,7 +838,7 @@
           <section class="card sec">
             <div class="sec-head" style="margin-bottom:2px"><h2 class="sec-title">Tus contrataciones</h2><a class="sec-link" href="#/contrataciones">Ver todas →</a></div>
             ${hiresHTML}
-            <a class="btn btn-ghost btn-sm btn-block" href="#/agentes">Contratar a KAI <span class="arr">→</span></a>
+            <a class="btn btn-ghost btn-sm btn-block" href="#/agentes">Ver agentes y servicios <span class="arr">→</span></a>
           </section>
           ${suggestionsHTML(3)}
           ${kaiCardHTML()}
@@ -741,7 +885,7 @@
     return list.map(u => `<article class="user-card card">
       <a class="avatar-link" href="#/u/${esc(u.username)}" aria-label="Ver perfil de ${esc(u.display_name || u.username)}">${avatarHTML(u)}</a>
       <div class="user-info">
-        <div class="user-line"><a class="user-name" href="#/u/${esc(u.username)}">${esc(u.display_name || u.username)}</a>${u.role === 'admin' ? '<span class="chip chip--admin">Admin</span>' : ''}</div>
+        <div class="user-line"><a class="user-name" href="#/u/${esc(u.username)}">${esc(u.display_name || u.username)}</a>${roleChipHTML(u)}</div>
         <span class="user-handle">@${esc(u.username)}</span>
         ${u.bio ? `<p class="user-bio">${esc(u.bio)}</p>` : ''}
         <div class="user-stats">
@@ -767,6 +911,63 @@
   }
 
   /* ---------- view: agentes ---------- */
+  function meterHTML(label, pct, value) {
+    const p = Math.max(0, Math.min(100, Number(pct) || 0));
+    return `<div class="ag-meter">
+      <div class="ag-meter-head"><span>${esc(label)}</span><b>${esc(value)}</b></div>
+      <div class="ag-meter-track" role="img" aria-label="${esc(label)}: ${esc(value)}">${p > 0 ? `<span style="width:${p}%"></span>` : '<span class="is-zero"></span>'}</div>
+    </div>`;
+  }
+
+  function agentCardHTML(code) {
+    const meta = AGENT_META[code];
+    const kai = code === 'kai';
+    const acc = kaiAccess();
+    const cost = kai ? assistantPriceLabel() : 'Gratis';
+    const stateChip = kai
+      ? (acc.active ? '<span class="chip chip--live">Activo</span>'
+        : acc.pending ? '<span class="chip chip--pendiente">Pago pendiente</span>'
+        : acc.expired ? '<span class="chip chip--cancelado">Vencido</span>'
+        : '<span class="chip chip--muted">No activo</span>')
+      : '<span class="chip chip--live">Disponible</span>';
+    let access;
+    if (kai) {
+      if (acc.active) {
+        access = `<p class="ag-status"><b>Activo en tu cuenta</b> hasta el ${esc(fmtDate(acc.until.toISOString()))}. Renueva cuando llegue el día 1.</p>
+          <div class="row"><a class="btn btn-sm" href="#/kai/kai">Hablar con KAI <span class="arr">→</span></a><a class="btn btn-ghost btn-sm" href="#/contrataciones">Mis contrataciones</a></div>`;
+      } else if (acc.pending) {
+        access = `<p class="ag-status"><b>Pago pendiente.</b> Tu solicitud ya está registrada; KAI se activa en tu cuenta cuando R/DEV confirme el pago.</p>
+          <div class="row"><a class="btn btn-sm" href="#/contrataciones">Ver mi solicitud <span class="arr">→</span></a><a class="btn btn-ghost btn-sm" href="#/kai/vex">Hablar con VEX mientras tanto</a></div>`;
+      } else if (acc.expired) {
+        access = `<p class="ag-status"><b>Tu plan venció el ${esc(fmtDate(acc.monthStart.toISOString()))}.</b> Renueva por ${esc(cost)} para reactivar a KAI en tu cuenta.</p>
+          <div class="row"><button class="btn btn-sm" type="button" data-action="hire" data-service="assistant">Renovar KAI · ${esc(cost)} <span class="arr">→</span></button><a class="btn btn-ghost btn-sm" href="#/kai/vex">Hablar con VEX</a></div>`;
+      } else {
+        access = `<p class="ag-status"><b>No está activo en tu cuenta.</b> Se activa con el plan Asistente virtual (${esc(cost)}) y dura hasta el día 1 del mes siguiente.</p>
+          <div class="row"><button class="btn btn-sm" type="button" data-action="hire" data-service="assistant">Activar KAI · ${esc(cost)} <span class="arr">→</span></button><a class="btn btn-ghost btn-sm" href="#/kai/vex">Probar VEX gratis</a></div>`;
+      }
+    } else {
+      access = `<p class="ag-status"><b>Disponible siempre.</b> Sin costo y sin activación: responde preguntas comunes al instante, todos los días.</p>
+        <div class="row"><a class="btn btn-sm" href="#/kai/vex">Hablar con VEX <span class="arr">→</span></a></div>`;
+    }
+    return `<article class="ag-card${kai ? ' ag-card--kai' : ''}">
+      <div class="ag-top">
+        <img class="ag-pic" src="${esc(meta.avatar)}" alt="${esc(meta.name)}" width="58" height="58" loading="lazy">
+        <div class="ag-id">
+          <span class="path">rdev/<b>agente-${esc(meta.no)}</b></span>
+          <h2 class="ag-name">${esc(meta.name)} <span class="ag-tag">${esc(meta.tag)}</span></h2>
+        </div>
+        ${stateChip}
+      </div>
+      <p class="ag-desc">${esc(meta.desc)}</p>
+      <div class="ag-meters">
+        ${meterHTML('Inteligencia', meta.iq, meta.iqLabel)}
+        ${meterHTML('Rapidez al responder', meta.speed, meta.speedLabel)}
+        ${meterHTML('Costo mensual', meta.costPct, cost)}
+      </div>
+      <div class="ag-access">${access}</div>
+    </article>`;
+  }
+
   function viewAgentes() {
     const svcs = state.services;
     const cards = svcs.length ? svcs.map(s => {
@@ -782,32 +983,13 @@
     }).join('') : emptyHTML('Cargando servicios…', 'Si esto no cambia, recarga la página.', '');
     return `<header class="view-head">
         ${pathHTML('agentes')}
-        <h1 class="view-title">Servicios de KAI.</h1>
-        <p class="view-sub">Activa con KAI tu web, tu marca o tu asistente virtual. Precios claros, pago y entrega visibles desde tu cuenta.</p>
+        <h1 class="view-title">Agentes de /NEXO.</h1>
+        <p class="view-sub">Dos agentes, dos ritmos. VEX es gratis y responde al instante preguntas comunes. KAI es el agente premium: se activa en tu cuenta con el plan Asistente y vence el día 1 de cada mes.</p>
       </header>
-      <section class="kai-hero card">
-        <div class="kai-copy">
-          ${pathHTML('agente-01')}
-          <h2 class="kai-title">KAI</h2>
-          <p class="lead">Tu agente en R/DEV /NEXO. Es futurista y habla claro: te orienta, arma tu solicitud y se queda contigo si contratas el plan Asistente.</p>
-          <dl class="kai-facts">
-            <div><dt>Hace</dt><dd>Web, marca y asistente virtual</dd></div>
-            <div><dt>Estilo</dt><dd>Futurista, directo, sin humo</dd></div>
-            <div><dt>Estado</dt><dd>Disponible para contratar</dd></div>
-          </dl>
-          <div class="row">
-            <a class="btn btn-sm" href="#/kai">Hablar con KAI <span class="arr">→</span></a>
-            <button class="btn btn-ghost btn-sm" type="button" data-action="scroll-to" data-target="#contratar">Ver servicios <span class="arr">↓</span></button>
-            <a class="btn btn-ghost btn-sm" href="#/contrataciones">Mis contrataciones</a>
-          </div>
-        </div>
-        <div class="kai-frame">
-          <img src="assets/kai.jpg" alt="KAI, el primer agente de R/DEV /NEXO" width="1200" height="1200" loading="lazy" decoding="async">
-        </div>
-      </section>
-      <div class="sec-head" id="contratar"><h2 class="sec-title">Servicios de KAI</h2><span class="hint">Precios en USD · sin pago en línea por ahora</span></div>
+      <div class="agent-grid">${agentCardHTML('kai')}${agentCardHTML('vex')}</div>
+      <div class="sec-head" id="contratar" style="margin-top:26px"><h2 class="sec-title">Servicios de R/DEV</h2><span class="hint">Precios en USD · pago y entrega visibles en tu cuenta</span></div>
       <div class="svc-grid">${cards}</div>
-      <p class="svc-note">Al contratar, tu solicitud queda registrada en tu cuenta y R/DEV te escribe por Instagram (${esc(CFG.IG_HANDLE)}) para coordinar el pago y el arranque. En <a class="link-volt" href="#/contrataciones">Mis contrataciones</a> ves el estado del servicio, si tu pago está confirmado y tu entrega cuando esté lista. También puedes <a class="link-volt" href="#/kai">hablar con KAI</a> si tienes dudas.</p>`;
+      <p class="svc-note">Al contratar, tu solicitud queda registrada en tu cuenta y R/DEV te escribe por Instagram (${esc(CFG.IG_HANDLE)}) para coordinar el pago y el arranque. En <a class="link-volt" href="#/contrataciones">Mis contrataciones</a> ves el estado del servicio, si tu pago está confirmado y tu entrega cuando esté lista. El plan Asistente activa a KAI en tu cuenta y vence el día 1 de cada mes. Para dudas comunes, <a class="link-volt" href="#/kai/vex">habla con VEX gratis</a>.</p>`;
   }
 
   /* ---------- view: contrataciones ---------- */
@@ -816,7 +998,7 @@
     const pendPay = state.hires.filter(h => (h.payment_status || 'pendiente') === 'pendiente').length;
     const list = state.hires.length
       ? state.hires.map(h => hireCardHTML(h)).join('')
-      : emptyHTML('Todavía no has contratado a KAI', 'Elige el servicio que tu negocio necesita y envía tu solicitud. Queda registrada en tu cuenta.', '<a class="btn btn-sm" href="#/agentes">Ver servicios de KAI <span class="arr">→</span></a>');
+      : emptyHTML('Todavía no has contratado ningún servicio', 'Elige el servicio que tu negocio necesita y envía tu solicitud. Queda registrada en tu cuenta.', '<a class="btn btn-sm" href="#/agentes">Ver agentes y servicios <span class="arr">→</span></a>');
     const summary = state.hires.length ? `<div class="pay-summary">
         <div class="pay-pill"><span>Contrataciones</span><b>${state.hires.length}</b></div>
         <div class="pay-pill live"><span>Pagadas</span><b>${paid}</b></div>
@@ -829,16 +1011,18 @@
       </header>
       ${summary}
       <div class="hire-list">${list}</div>
-      <div class="row" style="margin-top:18px"><a class="btn btn-ghost btn-sm" href="#/agentes">+ Contratar otro servicio</a><a class="btn btn-ghost btn-sm" href="#/kai">Hablar con KAI</a></div>`;
+      <div class="row" style="margin-top:18px"><a class="btn btn-ghost btn-sm" href="#/agentes">+ Contratar otro servicio</a><a class="btn btn-ghost btn-sm" href="#/kai/vex">Hablar con los agentes</a></div>`;
   }
 
   /* ---------- KAI chat ---------- */
   function messageHTML(m, opts = {}) {
     const adminView = !!opts.adminView;
     const isUser = m.sender === 'user';
-    const label = isUser ? (adminView ? '@' + (opts.username || 'usuario') : 'Tú') : (m.by_admin ? 'KAI · R/DEV' : 'KAI');
-    const av = isUser ? '' : `<img class="msg-av" src="assets/kai-avatar.jpg" alt="" width="26" height="26" loading="lazy">`;
-    return `<div class="msg ${isUser ? 'msg--user' : 'msg--kai'}${(!isUser && m.by_admin) ? ' is-admin' : ''}">
+    const agent = (m.agent || opts.agent || 'kai') === 'vex' ? 'vex' : 'kai';
+    const label = isUser ? (adminView ? '@' + (opts.username || 'usuario') : 'Tú') : (m.by_admin ? 'KAI · R/DEV' : (agent === 'vex' ? 'VEX' : 'KAI'));
+    const avSrc = agent === 'vex' ? 'assets/vex.svg' : 'assets/kai-avatar.jpg';
+    const av = isUser ? '' : `<img class="msg-av${agent === 'vex' ? ' msg-av--vex' : ''}" src="${avSrc}" alt="" width="26" height="26" loading="lazy">`;
+    return `<div class="msg ${isUser ? 'msg--user' : 'msg--kai' + (agent === 'vex' ? ' msg--vex' : '')}${(!isUser && m.by_admin) ? ' is-admin' : ''}">
       ${av}
       <div class="msg-body">
         <div class="msg-bubble">${esc(m.content || '')}</div>
@@ -847,50 +1031,124 @@
     </div>`;
   }
 
+  function agentSelectorHTML(active) {
+    const acc = kaiAccess();
+    const opt = (code) => {
+      const meta = AGENT_META[code];
+      const on = active === code;
+      const sub = code === 'vex'
+        ? 'Gratis · preguntas comunes'
+        : (acc.active ? `Premium · activo` : `Premium · ${assistantPriceLabel()}`);
+      const lock = code === 'kai' && !acc.active ? '<span class="ag-lock" aria-label="No activo">Bloqueado</span>' : '';
+      return `<button class="agent-opt${on ? ' is-on' : ''}${code === 'kai' ? ' agent-opt--kai' : ''}" type="button" role="tab" aria-selected="${on}" data-action="agent-switch" data-agent="${code}">
+        <img src="${esc(meta.avatar)}" alt="" width="34" height="34" loading="lazy">
+        <span class="agent-opt-id"><b>${esc(meta.name)}</b><small>${esc(sub)}</small></span>
+        ${lock}<span class="agent-opt-dot" aria-hidden="true"></span>
+      </button>`;
+    };
+    return `<div class="agent-switch" role="tablist" aria-label="Elegir agente">${opt('vex')}${opt('kai')}</div>`;
+  }
+
   function viewKai() {
-    const msgs = state.kai.messages || [];
-    const thread = msgs.length
-      ? msgs.map(m => messageHTML(m)).join('')
-      : `<div class="chat-empty">KAI todavía no te ha escrito.<br>Saluda o pregúntale qué módulo le conviene a tu negocio.</div>`;
+    const active = state.kai.agent === 'vex' ? 'vex' : 'kai';
+    const meta = AGENT_META[active];
+    const acc = kaiAccess();
+    const all = state.kai.messages || [];
+    const msgs = all.filter(m => ((m.agent || 'kai') === 'vex' ? 'vex' : 'kai') === active);
+    const kaiLocked = active === 'kai' && !acc.active;
     const notice = state.kai.announcement ? `<p class="chat-notice"><b>Mensaje de R/DEV para todos</b>${esc(state.kai.announcement)}</p>` : '';
-    const quick = ['¿Qué servicio me conviene?', '¿Cuánto cuestan?', '¿Cómo se paga?', '¿Cómo recibo mi entrega?']
-      .map(t => `<button type="button" data-action="kai-quick" data-text="${esc(t)}">${esc(t)}</button>`).join('');
+    let headSub, body;
+    if (active === 'vex') {
+      headSub = 'En línea · agente gratuito · solo preguntas comunes';
+      const quick = ['¿Qué es /NEXO?', '¿Cuánto cuestan los servicios?', '¿Cómo se paga?', '¿Cómo recibo mi entrega?', '¿Quién es KAI?']
+        .map(t => `<button type="button" data-action="kai-quick" data-text="${esc(t)}">${esc(t)}</button>`).join('');
+      const empty = `<div class="chat-empty">VEX responde al instante preguntas comunes sobre /NEXO: servicios, precios, pagos, entregas, ideas, feed y tu cuenta.<br><span class="hint">No da atención personalizada ni revisa tu caso.</span></div>`;
+      body = `${notice}
+        <div class="chat-thread" id="chatThread" aria-live="polite">${msgs.length ? msgs.map(m => messageHTML(m, { agent: active })).join('') : empty}</div>
+        <div class="chat-quick">${quick}</div>
+        <form class="chat-form" id="form-kai" autocomplete="off">
+          <textarea class="input" name="content" rows="1" maxlength="1000" placeholder="Pregúntale algo común a VEX…" aria-label="Mensaje para VEX" required></textarea>
+          <button class="btn" type="submit">Enviar <span class="arr">→</span></button>
+        </form>`;
+    } else if (kaiLocked) {
+      headSub = 'Premium · no activo en tu cuenta';
+      const statusText = acc.pending
+        ? `<b>Tu pago está pendiente.</b> Ya registraste tu solicitud del plan Asistente (${esc(assistantPriceLabel())}). KAI se activa en tu cuenta cuando R/DEV confirme el pago.`
+        : acc.expired
+          ? `<b>Tu plan venció el ${esc(fmtDate(acc.monthStart.toISOString()))}.</b> KAI se renueva por mes calendario: el plan venció el día 1. Renueva por ${esc(assistantPriceLabel())} para volver a hablar con KAI.`
+          : `<b>KAI no está activo en tu cuenta.</b> Es el agente premium: se activa con el plan Asistente virtual (${esc(assistantPriceLabel())}) y dura hasta el día 1 del mes siguiente.`;
+      const cta = acc.pending
+        ? `<a class="btn" href="#/contrataciones">Ver mi solicitud <span class="arr">→</span></a>`
+        : `<button class="btn" type="button" data-action="hire" data-service="assistant">${acc.expired ? 'Renovar KAI' : 'Activar KAI'} · ${esc(assistantPriceLabel())} <span class="arr">→</span></button>`;
+      body = `${notice}
+        <div class="chat-locked" id="chatThread">
+          <div class="chat-locked-ico" aria-hidden="true"><img src="assets/kai-avatar.jpg" alt="" width="64" height="64" loading="lazy"></div>
+          <h3>KAI está bloqueado en tu cuenta.</h3>
+          <p>${statusText}</p>
+          <div class="row" style="justify-content:center;flex-wrap:wrap">
+            ${cta}
+            <a class="btn btn-ghost" href="#/kai/vex">Hablar con VEX gratis</a>
+          </div>
+          <p class="hint">Mientras tanto, VEX responde al instante preguntas comunes. KAI se renueva el día 1 de cada mes.</p>
+        </div>`;
+    } else {
+      headSub = `En línea · agente premium · activo hasta el ${fmtDate(acc.until.toISOString())}`;
+      const quick = ['¿Qué servicio me conviene?', '¿Cuándo se renueva KAI?', '¿Cómo va mi proyecto?', '¿Cómo se paga?', 'Quiero una web']
+        .map(t => `<button type="button" data-action="kai-quick" data-text="${esc(t)}">${esc(t)}</button>`).join('');
+      const empty = `<div class="chat-empty">KAI está activo en tu cuenta.<br>Saluda o cuéntale qué necesita tu negocio: te orienta, arma tu solicitud y sigue tus servicios.</div>`;
+      body = `${notice}
+        <div class="chat-thread" id="chatThread" aria-live="polite">${msgs.length ? msgs.map(m => messageHTML(m, { agent: active })).join('') : empty}</div>
+        <div class="chat-quick">${quick}</div>
+        <form class="chat-form" id="form-kai" autocomplete="off">
+          <textarea class="input" name="content" rows="1" maxlength="1000" placeholder="Escríbele a KAI…" aria-label="Mensaje para KAI" required></textarea>
+          <button class="btn" type="submit">Enviar <span class="arr">→</span></button>
+        </form>`;
+    }
     const svcs = state.services.length ? state.services.map(s => `<div class="mini-hire" style="cursor:default">
         <div class="suggest-id"><span class="suggest-name">${esc(s.name)}</span><span class="suggest-handle">${priceLabel(s.price_usd)} USD · ${esc(s.period)}</span></div>
         <span class="chip">${esc(s.tagline || '')}</span>
       </div>`).join('') : '<p class="hint">Cargando servicios…</p>';
-    const adminNote = isAdmin() ? '<p class="hint">Como admin, respondes a los chats de todos en <a class="link-volt" href="#/admin">Admin → Chats</a>.</p>' : '';
+    const adminNote = isAdmin() ? '<p class="hint">Como admin, respondes a los chats de KAI en <a class="link-volt" href="#/admin">Admin → Chats</a>. Los chats de VEX son automáticos.</p>' : '';
+    const kaiSide = active === 'kai' || acc.active
+      ? `<section class="card sec">
+          <span class="path">rdev/<b>plan-asistente</b></span>
+          <h2 class="sec-title">Tu acceso a KAI</h2>
+          <p style="font-size:.9rem;color:var(--soft);line-height:1.5">${acc.active
+            ? `Activo en tu cuenta hasta el <b>${esc(fmtDate(acc.until.toISOString()))}</b>. El plan es mensual y se renueva el día 1 de cada mes.`
+            : `KAI se activa con el plan Asistente (${esc(assistantPriceLabel())}) y vence el día 1 de cada mes.`}</p>
+          ${acc.active
+            ? `<a class="btn btn-ghost btn-sm btn-block" href="#/contrataciones">Ver mi plan en Contrataciones</a>`
+            : `<button class="btn btn-sm btn-block" type="button" data-action="hire" data-service="assistant">${acc.expired ? 'Renovar KAI' : 'Activar KAI'} · ${esc(assistantPriceLabel())}</button>`}
+        </section>`
+      : '';
     return `<header class="view-head">
         ${pathHTML('kai')}
-        <h1 class="view-title">Habla con KAI.</h1>
-        <p class="view-sub">Tu agente en /NEXO. Pregúntale por los servicios, el pago o la entrega. La dirección de R/DEV ve este chat y puede responderte como KAI.</p>
+        <h1 class="view-title">Habla con los agentes.</h1>
+        <p class="view-sub">Dos agentes en /NEXO: <b>VEX</b> es gratis y responde al instante preguntas comunes; <b>KAI</b> es premium, se activa en tu cuenta con el plan Asistente y vence el día 1 de cada mes.</p>
       </header>
       <div class="chat-layout">
         <section class="chat-card card">
+          ${agentSelectorHTML(active)}
           <div class="chat-head">
-            <img src="assets/kai-avatar.jpg" alt="" width="40" height="40">
-            <div class="chat-head-id"><h2>KAI</h2><span class="chat-status">En línea · agente de /NEXO</span></div>
+            <img class="${active === 'vex' ? 'is-vex' : ''}" src="${esc(meta.avatar)}" alt="" width="40" height="40">
+            <div class="chat-head-id"><h2>${esc(meta.name)}</h2><span class="chat-status">${esc(headSub)}</span></div>
+            <a class="sec-link" style="margin-left:auto" href="#/agentes">Comparar →</a>
           </div>
-          ${notice}
-          <div class="chat-thread" id="chatThread" aria-live="polite">${thread}</div>
-          <div class="chat-quick">${quick}</div>
-          <form class="chat-form" id="form-kai" autocomplete="off">
-            <textarea class="input" name="content" rows="1" maxlength="1000" placeholder="Escríbele a KAI…" aria-label="Mensaje para KAI" required></textarea>
-            <button class="btn" type="submit">Enviar <span class="arr">→</span></button>
-          </form>
+          ${body}
         </section>
         <aside class="stack">
           <section class="card sec">
             <span class="path">rdev/<b>servicios</b></span>
             <h2 class="sec-title">Lo que puedes contratar</h2>
             ${svcs}
-            <a class="btn btn-sm btn-block" href="#/agentes">Ver servicios <span class="arr">→</span></a>
+            <a class="btn btn-sm btn-block" href="#/agentes">Ver agentes y servicios <span class="arr">→</span></a>
             ${adminNote}
           </section>
+          ${kaiSide}
           <section class="card sec">
             <span class="path">rdev/<b>jefe</b></span>
             <h2 class="sec-title">KAI responde bajo órdenes de R/DEV.</h2>
-            <p style="font-size:.9rem;color:var(--soft);line-height:1.5">KAI es el agente encargado del proyecto y solo responde a las directrices de R/DEV. Si algo necesita intervención humana, lo verás por aquí.</p>
+            <p style="font-size:.9rem;color:var(--soft);line-height:1.5">KAI es el agente encargado del proyecto y solo responde a las directrices de R/DEV. VEX es el agente gratuito para preguntas comunes. Si algo necesita intervención humana, lo verás por aquí.</p>
           </section>
         </aside>
       </div>`;
@@ -1007,7 +1265,7 @@
             <h1 class="profile-name">${esc(user.display_name || user.username)}</h1>
             <div class="row" style="gap:7px">
               <span class="profile-handle">@${esc(user.username)}</span>
-              ${user.role === 'admin' ? '<span class="chip chip--admin">Admin</span>' : ''}
+              ${roleChipHTML(user)}
               ${user.suspended ? '<span class="chip chip--cancelado">Suspendido</span>' : ''}
             </div>
           </div>
@@ -1045,7 +1303,8 @@
     const hires = state.admin.hires || [];
     const posts = state.admin.posts || [];
     const users = state.users || [];
-    const msgs = state.admin.messages || [];
+    const allMsgs = state.admin.messages || [];
+    const msgs = allMsgs.filter(m => (m.agent || 'kai') === 'kai');
     const works = state.admin.works || [];
     const ideas = state.admin.ideas || [];
     const convUsers = [...new Set(msgs.map(m => m.user_id))];
@@ -1110,7 +1369,7 @@
             </section>
           </aside>
         </div>
-        <p class="hint" style="margin-top:18px">Administrador único: @${esc(state.me.username)}. Como admin también tienes todas las funciones de un usuario normal: publicar, seguir, dar me gusta, contratar y hablar con KAI.</p>`;
+        <p class="hint" style="margin-top:18px">Administrador único: @${esc(state.me.username)}. Como admin también tienes todas las funciones de un usuario normal: publicar (también como KAI), comentar, seguir, dar me gusta, contratar y hablar con los agentes.</p>`;
     } else if (tab === 'pagos') {
       const sum = (arr) => arr.reduce((n, h) => n + (Number(h.price_usd) || 0), 0);
       const paid = hires.filter(h => h.payment_status === 'pagado');
@@ -1145,17 +1404,23 @@
             <label class="field span2"><span>Enlace de entrega</span><input class="input" name="delivery_url" maxlength="500" value="${esc(h.delivery_url || '')}" placeholder="https://… (web, carpeta o archivo)"></label>
             <label class="field span2"><span>Nota de entrega</span><input class="input" name="delivery_note" maxlength="600" value="${esc(h.delivery_note || '')}" placeholder="Ej.: Tu web ya está publicada. Aquí tienes el enlace y los accesos."></label>
             <label class="field span4"><span>Nota para el cliente</span><input class="input" name="admin_note" maxlength="600" value="${esc(h.admin_note || '')}" placeholder="Ej.: Pago confirmado. Arrancamos con el diseño esta semana."></label>
-            <div class="span4 row" style="justify-content:space-between"><span class="hint">El cliente ve el pago, la entrega y tus notas en “Mis contrataciones”.</span><button class="btn btn-sm" type="submit">Guardar cambios</button></div>
+            <div class="span4 row" style="justify-content:space-between">
+              <span class="hint">El cliente ve el pago, la entrega y tus notas en “Mis contrataciones”.${h.service_code === 'assistant' ? ' KAI queda activo en su cuenta hasta el día 1 del mes siguiente al pago.' : ''}</span>
+              <span class="row">
+                ${h.service_code === 'assistant' ? `<button class="btn btn-ghost btn-sm" type="button" data-action="admin-renew" data-hire="${esc(h.id)}">Renovar mes (hoy)</button>` : ''}
+                <button class="btn btn-sm" type="submit">Guardar cambios</button>
+              </span>
+            </div>
           </div>
         </form>`;
-      }).join('')}</div>` : '<div class="admin-empty">Aún no hay pagos ni contrataciones. Cuando alguien contrate a KAI, aparecerá aquí para que registres su pago y su entrega.</div>';
+      }).join('')}</div>` : '<div class="admin-empty">Aún no hay pagos ni contrataciones. Cuando alguien contrate un servicio, aparecerá aquí para que registres su pago y su entrega. El plan Asistente activa a KAI en la cuenta del cliente hasta el día 1 del mes siguiente.</div>';
     } else if (tab === 'chats') {
       const settings = `<form class="card admin-settings" data-kai-settings>
           <label class="field"><span>Mensaje de KAI para todos (lo define el jefe)</span><input class="input" name="announcement" maxlength="300" value="${esc(state.admin.announcement || '')}" placeholder="Ej.: Esta semana las webs tienen prioridad de entrega."></label>
           <button class="btn btn-sm" type="submit">Publicar mensaje</button>
         </form>`;
       if (!convUsers.length) {
-        body = settings + '<div class="admin-empty">Aún no hay chats con KAI. Cuando alguien le escriba desde su cuenta, verás la conversación aquí y podrás responder como KAI.</div>';
+        body = settings + '<div class="admin-empty">Aún no hay chats con KAI. Cuando alguien con el plan Asistente activo le escriba, verás la conversación aquí y podrás responder como KAI. Los chats con VEX (agente gratuito) son automáticos y no requieren respuesta.</div>';
       } else {
         if (!state.admin.chatUser || !convUsers.includes(state.admin.chatUser)) state.admin.chatUser = convUsers[0];
         const activeId = state.admin.chatUser;
@@ -1172,7 +1437,7 @@
         const thread = msgs.filter(m => m.user_id === activeId);
         const activeUser = (thread[0] && thread[0].user) || users.find(x => x.id === activeId) || { username: 'usuario' };
         body = settings + `<div class="admin-chat-grid">
-          <div><p class="hint" style="margin-bottom:8px">Conversaciones (${convUsers.length})</p><div class="conv-list">${convList}</div></div>
+          <div><p class="hint" style="margin-bottom:8px">Conversaciones con KAI (${convUsers.length}) · VEX es automático</p><div class="conv-list">${convList}</div></div>
           <section class="chat-card card">
             <div class="chat-head">
               ${avatarHTML(activeUser, 'avatar--sm')}
@@ -1241,7 +1506,7 @@
       body = users.length ? `<div class="stack">${users.map(u => `<div class="admin-user card">
           ${avatarHTML(u)}
           <div class="admin-user-id">
-            <div class="admin-user-name">${esc(u.display_name || u.username)} ${u.role === 'admin' ? '<span class="chip chip--admin">Admin único</span>' : ''} ${u.suspended ? '<span class="chip chip--cancelado">Suspendido</span>' : '<span class="chip chip--activo">Activo</span>'}</div>
+            <div class="admin-user-name">${esc(u.display_name || u.username)} ${u.role === 'admin' ? '<span class="chip chip--admin">Admin único</span>' : (u.is_agent ? '<span class="chip chip--agent">Agente KAI</span>' : '')} ${u.suspended ? '<span class="chip chip--cancelado">Suspendido</span>' : '<span class="chip chip--activo">Activo</span>'}</div>
             <span class="admin-user-handle">@${esc(u.username)} · se unió ${esc(fmtDate(u.created_at))} · ${countFollowers(u.id)} seguidores · ${countFollowing(u.id)} siguiendo</span>
           </div>
           <div class="admin-user-actions">
@@ -1272,22 +1537,25 @@
         <p class="hint">Los cambios de precio se reflejan en tu panel y en la landing pública de /NEXO (se recargan al abrir la página). Los precios se guardan en USD.</p>
       </div>` : '<div class="admin-empty">No se pudieron cargar los servicios.</div>';
     } else {
-      body = posts.length ? `<div class="stack">${posts.map(p => {
+      const kaiComposer = kaiProfile()
+        ? `<div class="stack" style="margin-bottom:16px">${kaiComposerHTML()}<p class="hint">Publicas en el feed con el perfil real de KAI (@kai). También puedes comentar como KAI desde cualquier publicación.</p></div>`
+        : '';
+      body = kaiComposer + (posts.length ? `<div class="stack">${posts.map(p => {
         const a = p.author || {};
         const likes = p.likes.length;
         return `<div class="admin-post card">
           <div class="admin-post-top">
-            <span class="mono">rdev/post/${esc(p.id.slice(0, 8))} · <a class="link-volt" href="#/u/${esc(a.username || '')}">@${esc(a.username || '—')}</a> · ${timeAgo(p.created_at)} · ${likes} me gusta</span>
+            <span class="mono">rdev/post/${esc(p.id.slice(0, 8))} · <a class="link-volt" href="#/u/${esc(a.username || '')}">@${esc(a.username || '—')}</a>${a.is_agent ? ' · Agente KAI' : ''} · ${timeAgo(p.created_at)} · ${likes} me gusta · ${Number(p.comment_count) || 0} comentarios</span>
             <button class="post-del" type="button" data-action="post-del" data-post="${esc(p.id)}">Eliminar</button>
           </div>
           <p>${esc(p.content)}</p>
         </div>`;
-      }).join('')}</div>` : '<div class="admin-empty">No hay publicaciones en el feed.</div>';
+      }).join('')}</div>` : '<div class="admin-empty">No hay publicaciones en el feed.</div>');
     }
     return `<header class="view-head">
         ${pathHTML('admin')}
         <h1 class="view-title">Centro de mando.</h1>
-        <p class="view-sub">Solo @${esc(state.me.username)}. Controla pagos y entregas, chats con KAI, trabajos, ideas, usuarios y servicios de /NEXO. Tu cuenta también funciona como la de cualquier usuario.</p>
+        <p class="view-sub">Solo @${esc(state.me.username)}. Controla pagos y entregas, chats con KAI, publicaciones y comentarios de KAI, trabajos, ideas, usuarios y servicios de /NEXO. Tu cuenta también funciona como la de cualquier usuario.</p>
       </header>
       ${seg}
       ${body}`;
@@ -1376,7 +1644,7 @@
       <ul class="dlg-list">${feats.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
       <form class="form-grid" id="form-hire" data-service="${esc(s.code)}" autocomplete="off">
         <label class="field"><span>Nombre de tu negocio (opcional)</span><input class="input" name="business_name" maxlength="120" placeholder="Ej.: Estudio Nova"></label>
-        <label class="field"><span>¿Qué necesitas? (opcional)</span><textarea class="input" name="notes" rows="3" maxlength="800" placeholder="Cuéntale a KAI lo que tienes en mente…"></textarea></label>
+        <label class="field"><span>¿Qué necesitas? (opcional)</span><textarea class="input" name="notes" rows="3" maxlength="800" placeholder="Cuéntanos qué tienes en mente…"></textarea></label>
         <p class="hint">Sin pago en línea por ahora: tu solicitud queda registrada en tu cuenta y R/DEV te escribe por Instagram (${esc(CFG.IG_HANDLE)}) para coordinar el pago y el arranque. Cuando se confirme, verás tu pago y tu entrega en “Mis contrataciones”.</p>
         <div class="modal-actions">
           <button class="btn" type="submit">Enviar solicitud a R/DEV <span class="arr">→</span></button>
@@ -1419,7 +1687,7 @@
         <p class="modal-desc">KAI ya registró tu solicitud de <b>${esc(svc.name)}</b> (${priceLabel(data.price_usd)} USD · ${esc(data.period)}) en tu cuenta. R/DEV te escribe por Instagram para coordinar el pago y el arranque.</p>
         <div class="hire-summary">${esc(msg)}</div>
         <div class="modal-actions">
-          <a class="btn" href="#/kai" data-action="modal-go">Hablar con KAI ahora <span class="arr">→</span></a>
+          <a class="btn" href="#/kai/kai" data-action="modal-go">Hablar con los agentes <span class="arr">→</span></a>
           <button class="btn btn-ghost" type="button" data-action="copy-ig">Copiar resumen y abrir Instagram</button>
           <a class="btn btn-ghost" href="#/contrataciones" data-action="modal-go">Ver mis contrataciones</a>
         </div>
@@ -1450,17 +1718,95 @@
     const ta = form.querySelector('textarea[name=content]');
     const content = String((ta && ta.value) || '').trim();
     if (!content) { toast('Escribe algo para publicar.'); if (ta) ta.focus(); return; }
-    const btn = form.querySelector('button[type=submit]');
+    const btn0 = form.querySelector('button[type=submit]');
+    const btnLabel = btn0 ? btn0.innerHTML : 'Publicar <span class="arr">→</span>';
+    const asKai = form.dataset.asKai === '1' || new FormData(form).get('as_kai') === '1';
+    const kp = kaiProfile();
+    if (asKai && !(isAdmin() && kp)) { toast('Solo la administración puede publicar como KAI.'); return; }
+    const btn = btn0;
     if (btn) { btn.disabled = true; btn.textContent = 'Publicando…'; }
-    const { error } = await sb.from('posts').insert({ author_id: state.me.id, content });
+    const { error } = await sb.from('posts').insert({ author_id: asKai ? kp.id : state.me.id, content });
     if (error) {
-      if (btn) { btn.disabled = false; btn.innerHTML = 'Publicar <span class="arr">→</span>'; }
+      if (btn) { btn.disabled = false; btn.innerHTML = btnLabel; }
       toast('No se pudo publicar: ' + error.message);
       return;
     }
     state.draft = '';
     await loadFeedPosts();
-    toast('Publicado en el feed.');
+    if (state.route === 'admin') await loadAdminData();
+    toast(asKai ? 'Publicado en el feed como KAI.' : 'Publicado en el feed.');
+    renderShell();
+  }
+
+  /* ---------- comentarios ---------- */
+  async function toggleComments(postId) {
+    if (!postId) return;
+    const isOpen = state.comments.open.includes(postId);
+    if (isOpen) state.comments.open = state.comments.open.filter(id => id !== postId);
+    else {
+      state.comments.open = state.comments.open.concat(postId);
+      if (!state.comments.byPost[postId]) await loadComments(postId);
+    }
+    renderShell();
+    const el = document.querySelector(`[data-post-id="${cssEsc(postId)}"]`);
+    if (el && !isOpen) { try { el.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {} }
+  }
+
+  async function submitComment(form) {
+    const postId = form.dataset.commentPost;
+    const input = form.querySelector('input[name=content]');
+    const content = String((input && input.value) || '').trim();
+    if (!postId || !content) { toast('Escribe un comentario.'); if (input) input.focus(); return; }
+    const asKai = new FormData(form).get('as_kai') === '1';
+    const kp = kaiProfile();
+    if (asKai && !(isAdmin() && kp)) { toast('Solo la administración puede comentar como KAI.'); return; }
+    const btn = form.querySelector('button[type=submit]');
+    if (btn) { btn.disabled = true; btn.textContent = 'Enviando…'; }
+    const { error } = await sb.from('comments').insert({ post_id: postId, author_id: asKai ? kp.id : state.me.id, content });
+    if (error) {
+      if (btn) { btn.disabled = false; btn.textContent = 'Comentar'; }
+      toast('No se pudo comentar: ' + error.message);
+      return;
+    }
+    if (!state.comments.open.includes(postId)) state.comments.open.push(postId);
+    await loadComments(postId);
+    const post = findPostById(postId);
+    if (post) post.comment_count = (Number(post.comment_count) || 0) + 1;
+    toast(asKai ? 'Comentario publicado como KAI.' : 'Comentario publicado.');
+    renderShell();
+  }
+
+  async function deleteComment(commentId, postId, btn) {
+    if (!commentId) return;
+    if (!window.confirm('¿Eliminar este comentario? No se puede deshacer.')) return;
+    btn.disabled = true;
+    const { error } = await sb.from('comments').delete().eq('id', commentId);
+    if (error) { btn.disabled = false; toast('No se pudo eliminar: ' + error.message); return; }
+    if (state.comments.byPost[postId]) state.comments.byPost[postId] = state.comments.byPost[postId].filter(c => c.id !== commentId);
+    const post = findPostById(postId);
+    if (post) post.comment_count = Math.max(0, (Number(post.comment_count) || 0) - 1);
+    toast('Comentario eliminado.');
+    renderShell();
+  }
+
+  async function adminRenewHire(btn) {
+    const id = btn.dataset.hire;
+    const h = (state.admin.hires || []).find(x => x.id === id);
+    if (!h) return;
+    if (!window.confirm('¿Renovar el mes de KAI para este cliente? La fecha de pago pasa a hoy y KAI queda activo hasta el día 1 del próximo mes.')) return;
+    btn.disabled = true; btn.textContent = 'Renovando…';
+    const { data, error } = await sb.from('hires').update({ payment_status: 'pagado', paid_at: new Date().toISOString() }).eq('id', id).select('*').single();
+    if (error) {
+      btn.disabled = false; btn.textContent = 'Renovar mes (hoy)';
+      toast('No se pudo renovar: ' + error.message);
+      return;
+    }
+    const fields = ['payment_status', 'paid_at', 'updated_at'];
+    for (const list of [state.admin.hires, state.hires]) {
+      const item = list.find(x => x.id === id);
+      if (item) fields.forEach(k => { item[k] = data[k]; });
+    }
+    toast('Mes renovado. KAI queda activo hasta el día 1 del próximo mes.');
     renderShell();
   }
 
@@ -1531,69 +1877,205 @@
     renderShell();
   }
 
-  /* ---------- KAI chat actions ---------- */
-  function kaiReply(text) {
-    const t = String(text || '').toLowerCase();
+  /* ---------- agentes: respuestas por reglas (VEX gratis · KAI premium) ---------- */
+  const normText = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+
+  function agentPrices() {
     const svc = (code) => state.services.find(s => s.code === code) || null;
     const w = svc('web') || { price_usd: 30, period: 'pago único' };
     const b = svc('brand') || { price_usd: 15, period: 'pago único' };
     const a = svc('assistant') || { price_usd: 5, period: 'al mes' };
-    const priceList = `Web ${priceLabel(w.price_usd)} (${w.period}) · Branding ${priceLabel(b.price_usd)} (${b.period}) · Asistente ${priceLabel(a.price_usd)} ${a.period}.`;
-    if (/(c[oó]mo se paga|pagar|pago|transferencia|zelle|pago m[oó]vil|binance|efectivo|tarjeta)/.test(t)) {
-      return `El pago se coordina con R/DEV por Instagram (${CFG.IG_HANDLE}): por ahora no hay cobro en línea. Cuando R/DEV lo confirme, lo verás como “Pagado” en Mis contrataciones.`;
+    const list = `Web ${priceLabel(w.price_usd)} (${w.period}) · Branding ${priceLabel(b.price_usd)} (${b.period}) · Asistente ${priceLabel(a.price_usd)} ${a.period}`;
+    return { w, b, a, list };
+  }
+
+  /* Motor de reglas: misma base de conocimiento para ambos agentes; VEX responde corto y solo lo común, KAI amplía y personaliza. */
+  const AGENT_RULES = [
+    { id: 'pago', w: 3.4, re: /(como se paga|formas? de pago|metodos? de pago|pagar|pago movil|zelle|binance|transferencia|efectivo|tarjeta|donde pago|se paga en linea|cobro en linea|pago en linea)/ },
+    { id: 'entrega', w: 3.2, re: /(entrega|entregar|plazo|cuanto tarda|cuando (estara|lo recibo|recibo|me lo dan)|como recibo|recibir mi|fecha de entrega|tiempo de entrega)/ },
+    { id: 'kai_premium', w: 3.2, re: /(kai premium|plan asistente|suscripcion|renovar|renovacion|vence|vencimiento|dia 1|primer dia|cuando se renueva|activar kai|activar el plan|cuanto dura|plan mensual|mensualidad|se renueva)/ },
+    { id: 'web', w: 3.0, re: /(pagina web|pagina|pajina|web|sitio|landing)/ },
+    { id: 'branding', w: 3.0, re: /(branding|manual de marca|identidad|logo|colores|tipografia|mi marca)/ },
+    { id: 'asistente', w: 3.0, re: /(asistente|edita mi web|edicion mensual|consejos cada mes)/ },
+    { id: 'mi_estado', w: 3.0, re: /(mi plan|mi suscripcion|estoy activo|tengo kai activo|mi solicitud|mis contrataciones|como va mi|mi proyecto|mi pago|estado de mi|mi entrega)/ },
+    { id: 'agentes', w: 2.8, re: /(que agentes|los agentes|agentes?|vex|diferencia entre|quien es vex|que hace vex)/ },
+    { id: 'kai_quien', w: 2.8, re: /(quien es kai|que es kai|que hace kai|hablar con kai|kai es un)/ },
+    { id: 'jefe', w: 2.8, re: /(quien (te |lo )?controla|quien manda|quien dirige|jefe|jefa|dueno|directrices|ordenes|quien responde)/ },
+    { id: 'ideas', w: 2.6, re: /(idea|ideas|sugerencia|sugerir|propuesta|proyecto nuevo)/ },
+    { id: 'contratar', w: 2.6, re: /(como contrato|como contratar|contratar|solicitar|solicitud|como activo|como compro|como empiezo|pasos|proceso)/ },
+    { id: 'nexo', w: 2.6, re: /(que es nexo|que es \/nexo|nexo|rdev|r\/dev|plataforma|para que sirve|de que trata|que puedo hacer)/ },
+    { id: 'precios', w: 2.4, re: /(cuanto (cuesta|cuestan|vale|valen|salen|es)|precio|precios|tarifa|costo|costos|cobran|valor)/ },
+    { id: 'cuenta', w: 2.4, re: /(mi cuenta|la cuenta|crear cuenta|registrar|registro|iniciar sesion|entrar|clave|contrasena|mi usuario|mi perfil|editar perfil|cambiar clave)/ },
+    { id: 'feed', w: 2.4, re: /(feed|publicar|publicacion|post|comentar|comentario|seguir|seguidores|me gusta|likes?)/ },
+    { id: 'trabajos', w: 2.4, re: /(trabajos?|portafolio|ejemplos?|proyectos?|casos|muestras?)/ },
+    { id: 'contacto', w: 2.4, re: /(contacto|instagram|rdev\.lab|hablar con rdev|escribir a rdev|comunicarme|atencion al cliente|soporte humano)/ },
+    { id: 'seguridad', w: 2.4, re: /(seguro|segura|seguridad|privacidad|privado|datos|confidencial|ven mis mensajes|quien ve mi chat)/ },
+    { id: 'saludo', w: 0, re: /(hola|buenas|hey|saludos|buenos dias|buenas tardes|buenas noches|que tal)/ },
+    { id: 'gracias', w: 0, re: /(gracias|genial|perfecto|excelente|buenisimo|chevere|super|listo)/ },
+    { id: 'servicios', w: 1.6, re: /(servicio|servicios|conviene|recomiendas|recomiendame|necesito|quiero|busco|ayuda|que hago|por donde empiezo)/ }
+  ];
+
+  function detectIntent(norm) {
+    const words = norm.split(' ').filter(Boolean).length;
+    let best = { id: 'fallback', score: 0 };
+    for (const r of AGENT_RULES) {
+      if (!r.re.test(norm)) continue;
+      let score = r.w;
+      if (r.id === 'saludo') score = words <= 4 ? 2.6 : 0.3;
+      if (r.id === 'gracias') score = words <= 4 ? 2.4 : 0.3;
+      if (score > best.score) best = { id: r.id, score };
     }
-    if (/(entrega|entregar|plazo|tiempo|cu[aá]ndo|cuando est[eé]|lista)/.test(t)) {
-      return `Cada servicio se entrega dentro de tu cuenta: cuando esté listo, verás el enlace y la nota de entrega en Mis contrataciones. El tiempo depende del servicio y lo coordina R/DEV contigo.`;
+    return best.id;
+  }
+
+  function myHiresSummary() {
+    const hs = state.hires || [];
+    const acc = kaiAccess();
+    const kaiLine = acc.active
+      ? `KAI está activo en tu cuenta hasta el ${fmtDate(acc.until.toISOString())}.`
+      : acc.pending ? 'Tu plan Asistente está pendiente de confirmación de pago.'
+      : acc.expired ? `Tu plan Asistente venció el ${fmtDate(acc.monthStart.toISOString())}; puedes renovarlo en Agentes.`
+      : 'Todavía no tienes el plan Asistente activo.';
+    if (!hs.length) return `${kaiLine} No tienes contrataciones registradas: cuando envíes una solicitud desde Agentes, la verás en Mis contrataciones con su pago y su entrega.`;
+    const parts = hs.slice(0, 4).map(h => {
+      const svc = serviceByCode(h.service_code);
+      const ps = (PAY_STATUS[h.payment_status] || PAY_STATUS.pendiente).label;
+      const st = (STATUS[h.status] || { label: h.status }).label;
+      return `${svc ? svc.name : h.service_code} (${st}, pago ${ps}${h.delivery_url || h.delivery_note ? ', con entrega lista' : ''})`;
+    });
+    return `${kaiLine} Tus contrataciones: ${parts.join('; ')}. El detalle completo está en Mis contrataciones.`;
+  }
+
+  function agentReply(text, agent = 'kai') {
+    const norm = normText(text);
+    const intent = detectIntent(norm);
+    const { w, b, a, list } = agentPrices();
+    const kai = agent !== 'vex';
+    const ig = CFG.IG_HANDLE;
+    const next = '\n\n¿Quieres que siga con algo puntual?';
+    switch (intent) {
+      case 'saludo':
+        return kai
+          ? `¡Hola! Soy KAI, tu agente en /NEXO y activo en tu cuenta. Puedo orientarte con tu web, tu marca o tu plan Asistente, revisar tus contrataciones y ayudarte a armar tu solicitud. ¿Qué necesita tu negocio ahora?`
+          : `¡Hola! Soy VEX, el agente gratuito de /NEXO. Respondo al instante preguntas comunes sobre servicios, precios, pagos, entregas, ideas y tu cuenta. ¿Qué quieres saber?`;
+      case 'gracias':
+        return kai
+          ? `¡Con gusto! Cuando quieras seguimos. Si ya sabes qué necesitas, entra a Agentes y envía tu solicitud; si quieres que revise tu caso, aquí estoy.`
+          : `¡Con gusto! Si te queda otra duda común, aquí estoy. Para algo personalizado, activa a KAI con el plan Asistente.`;
+      case 'pago':
+        return kai
+          ? `Por ahora no hay cobro en línea: el pago se coordina con R/DEV por Instagram (${ig}). Cuando R/DEV lo confirme, tu contratación pasa a “Pagado” en Mis contrataciones con fecha y método. Si tu plan Asistente está pendiente, KAI se activa en cuanto se confirme el pago.`
+          : `El pago se coordina con R/DEV por Instagram (${ig}); no hay cobro en línea. Cuando R/DEV lo confirma, aparece como “Pagado” en Mis contrataciones.`;
+      case 'entrega':
+        return kai
+          ? `Cada servicio se entrega dentro de tu cuenta: cuando esté listo verás el enlace y la nota en Mis contrataciones, y el estado del servicio actualizado. El tiempo depende del alcance y lo coordina R/DEV contigo por Instagram (${ig}).`
+          : `La entrega aparece en Mis contrataciones: enlace, nota y estado del servicio. El plazo lo coordina R/DEV contigo por Instagram (${ig}).`;
+      case 'kai_premium':
+        return kai
+          ? `KAI es el agente premium: se activa en tu cuenta con el plan Asistente virtual (${assistantPriceLabel()}) y responde bajo las directrices de R/DEV. Es mensual por mes calendario: vence el día 1 de cada mes y, si no lo renuevas, KAI queda bloqueado y solo sigue disponible VEX (gratis). Se activa cuando R/DEV confirma tu pago; puedes solicitarlo o renovarlo desde Agentes.`
+          : `KAI es el agente premium: se activa con el plan Asistente virtual (${assistantPriceLabel()}). Es mensual y vence el día 1 de cada mes: si no se renueva, KAI queda bloqueado. Se solicita o renueva desde Agentes. Para el detalle de tu caso, habla con KAI.`;
+      case 'web':
+        return kai
+          ? `La Creación de web cuesta ${priceLabel(w.price_usd)} (${w.period}): diseño alineado a tu marca, versión para teléfono y escritorio, y publicada en internet. Puedes activarla en Agentes → Contratar; queda registrada en tu cuenta y R/DEV te escribe por Instagram para coordinar el pago y el arranque.`
+          : `La web cuesta ${priceLabel(w.price_usd)} (${w.period}): diseño con tu marca, versión móvil y escritorio, y publicada. Se solicita en Agentes → Contratar.`;
+      case 'branding':
+        return kai
+          ? `El Manual de marca + branding completo cuesta ${priceLabel(b.price_usd)} (${b.period}): logo, colores, tipografías y una guía para usar tu marca en redes y web. Si después quieres presencia en internet, el siguiente paso natural es la web.`
+          : `Branding + manual de marca cuesta ${priceLabel(b.price_usd)} (${b.period}): logo, colores, tipografías y guía de uso. Se solicita en Agentes → Contratar.`;
+      case 'asistente':
+        return kai
+          ? `El plan Asistente virtual cuesta ${priceLabel(a.price_usd)} ${a.period}: activa a KAI en tu cuenta para editar tu página web y darte consejos cada mes. Es por mes calendario y vence el día 1; se solicita o renueva desde Agentes.`
+          : `El Asistente virtual cuesta ${priceLabel(a.price_usd)} ${a.period}: activa a KAI en tu cuenta y vence el día 1 de cada mes. Se solicita en Agentes → Contratar.`;
+      case 'mi_estado':
+        return kai
+          ? `${myHiresSummary()}${next}`
+          : `Eso es una consulta personalizada y VEX solo responde preguntas comunes. Revisa Mis contrataciones o Contrataciones en tu cuenta; para atención personalizada, activa a KAI con el plan Asistente.`;
+      case 'agentes':
+        return kai
+          ? `En /NEXO hay dos agentes. VEX es gratuito: responde al instante preguntas comunes, sin costo y siempre disponible. KAI es premium: inteligencia alta, se activa con el plan Asistente (${assistantPriceLabel()}) y vence el día 1 de cada mes. Puedes comparar sus barras de inteligencia, rapidez y costo en Agentes.`
+          : `Hay dos agentes: VEX (gratis, respuestas inmediatas para preguntas comunes) y KAI (premium, plan Asistente ${assistantPriceLabel()}, vence el día 1 de cada mes). Compara sus barras en Agentes.`;
+      case 'kai_quien':
+        return kai
+          ? `Soy KAI, el agente encargado de /NEXO. Trabajo solo bajo las directrices de R/DEV: oriento a los usuarios, armo solicitudes y acompaño los servicios contratados. En la comunidad también tengo perfil propio (@kai) donde publico avances y respondo comentarios.`
+          : `KAI es el agente encargado de /NEXO y responde solo a las directrices de R/DEV. Es premium: se activa con el plan Asistente (${assistantPriceLabel()}). En la comunidad tiene perfil propio (@kai).`;
+      case 'jefe':
+        return kai
+          ? `R/DEV es la dirección y el jefe del proyecto: KAI solo hace lo que R/DEV le indica y nadie más lo controla. Las cuentas y accesos quedan a nombre de R/DEV.`
+          : `KAI responde únicamente a las directrices de R/DEV, que es la dirección del proyecto. Nadie más lo controla.`;
+      case 'nexo':
+        return kai
+          ? `/NEXO es la plataforma de R/DEV: aquí tienes tu cuenta, el feed de la comunidad, los agentes VEX y KAI, el tablero de ideas, los trabajos reales y tus contrataciones con pago y entrega visibles. La web pública de R/DEV es la portada; /NEXO es todo el sistema.`
+          : `/NEXO es la plataforma de R/DEV: cuenta, feed, agentes (VEX y KAI), ideas, trabajos y contrataciones con pago y entrega visibles. La web pública es la portada.`;
+      case 'precios':
+        return kai
+          ? `Estos son los precios vigentes en dólares (USD): ${list}. El plan Asistente es el único mensual y vence el día 1 de cada mes. Si me cuentas qué necesita tu negocio, te digo por dónde empezar.`
+          : `Precios en USD: ${list}. El Asistente es mensual y vence el día 1 de cada mes.`;
+      case 'contratar':
+        return kai
+          ? `Contratar es simple: entra a Agentes, elige el servicio y pulsa “Contratar”. Se abre una ficha donde cuentas lo que necesitas y envías la solicitud; queda registrada en tu cuenta (Mis contrataciones) y R/DEV te escribe por Instagram (${ig}) para coordinar el pago y el arranque.`
+          : `Para contratar: Agentes → Contratar → llena la ficha breve y envía la solicitud. Queda en Mis contrataciones y R/DEV te escribe por Instagram (${ig}).`;
+      case 'cuenta':
+        return kai
+          ? `Tu cuenta de /NEXO se crea gratis con usuario y clave; el correo interno es tu usuario + @${CFG.EMAIL_DOMAIN}. En Mi perfil puedes cambiar tu nombre visible, tu bio y tu clave, o cerrar sesión. Si olvidaste tu clave, escribe a R/DEV por Instagram (${ig}) para recuperarla.`
+          : `La cuenta se crea gratis con usuario y clave. En Mi perfil editas nombre, bio y clave. Si olvidas la clave, escribe a R/DEV por Instagram (${ig}).`;
+      case 'feed':
+        return kai
+          ? `En el Feed publicas lo que está pasando en tu negocio y ves lo que comparten otros usuarios y KAI (@kai). Puedes dar me gusta, comentar las publicaciones, seguir a otros perfiles y usar el filtro “Siguiendo”.`
+          : `En el Feed publicas, das me gusta, comentas y sigues a otros perfiles. También ves las publicaciones de KAI (@kai).`;
+      case 'ideas':
+        return kai
+          ? `Registra tu idea en la sección Ideas con un título y una descripción corta. R/DEV la revisa y le cambia el estado (nueva, revisando, aprobada, en marcha, lista o archivada) y puede dejarte una nota.`
+          : `En Ideas registras título y descripción; R/DEV la revisa y le cambia el estado (nueva, revisando, aprobada, en marcha, lista o archivada).`;
+      case 'trabajos':
+        return kai
+          ? `En Trabajos ves proyectos reales desplegados por R/DEV. Los marcados como publicados también aparecen en la web pública de /NEXO.`
+          : `En Trabajos ves proyectos reales de R/DEV; los publicados también salen en la web pública de /NEXO.`;
+      case 'contacto':
+        return kai
+          ? `El canal directo con R/DEV es Instagram (${ig}). Por ahí se coordinan pagos, arranques y entregas. Dentro de /NEXO, este chat y tus contrataciones quedan registrados en tu cuenta.`
+          : `El canal con R/DEV es Instagram (${ig}). Ahí se coordinan pagos, arranques y entregas.`;
+      case 'seguridad':
+        return kai
+          ? `Tu cuenta es personal: cada usuario solo ve sus mensajes, sus contrataciones y sus ideas. R/DEV como administrador puede ver los chats para dar soporte. Tu clave se guarda cifrada y nunca se comparte. KAI solo actúa bajo las directrices de R/DEV.`
+          : `Tu cuenta es personal: solo ves tus mensajes, contrataciones e ideas. La administración ve los chats para dar soporte. Tu clave se guarda cifrada.`;
+      case 'servicios':
+        return kai
+          ? `Trabajamos tres servicios: ${list}. Si buscas presencia en internet, empieza por la web; si tu marca aún no está clara, por branding; y si quieres acompañamiento mensual con KAI, por el plan Asistente. ¿Cuál encaja con lo que necesitas?`
+          : `Los servicios son: ${list}. La web y el branding son pagos únicos; el Asistente es el plan mensual que activa a KAI.`;
+      default:
+        return kai
+          ? `Te leo. Puedo ayudarte con la web, el branding, el plan Asistente (KAI), tu cuenta, el feed, las ideas o tus contrataciones. Dime qué necesitas y lo aterrizamos; si es algo que solo R/DEV puede resolver, quedará registrado en este chat.`
+          : `Soy VEX, el agente gratuito de /NEXO: solo respondo preguntas comunes sobre servicios, precios, pagos, entregas, ideas, feed y tu cuenta. Para algo personalizado necesitas a KAI (plan Asistente).`;
     }
-    if (/(idea|ideas|proyecto nuevo|se[nñ]al)/.test(t)) {
-      return `Registra tu idea en la sección Ideas: le pones título y una descripción corta, y R/DEV la revisa y le cambia el estado (nueva, revisando, aprobada, en marcha, lista o archivada).`;
-    }
-    if (/(trabajo|portafolio|ejemplo|proyectos|casos)/.test(t)) {
-      return `En Trabajos puedes ver proyectos reales ya desplegados por R/DEV. Los publicados también aparecen en la web pública de /NEXO.`;
-    }
-    if (/(cu[aá]nto|precio|precios|cuesta|costo|cobran|vale|tarifa)/.test(t)) {
-      return `Estos son los servicios de KAI: ${priceList} Los precios están en dólares (USD).`;
-    }
-    if (/(web|p[aá]gina|pagina|sitio|landing)/.test(t)) {
-      return `La Creación de una web cuesta ${priceLabel(w.price_usd)} (${w.period}): diseño con tu marca, versión para teléfono y escritorio, y publicada en internet. Puedes activarla desde Servicios → Contratar.`;
-    }
-    if (/(branding|marca|logo|colores|tipograf[ií]a|manual de marca)/.test(t)) {
-      return `El Manual de marca + branding completo cuesta ${priceLabel(b.price_usd)} (${b.period}): incluye logo, colores, tipografías y una guía para usar tu marca en redes y web.`;
-    }
-    if (/(asistente|mensual|suscripci[oó]n|plan|mes a mes|cada mes)/.test(t)) {
-      return `El Asistente virtual cuesta ${priceLabel(a.price_usd)} ${a.period}: KAI edita tu página web y te da consejos cada mes. Puedes activarlo desde Servicios → Contratar.`;
-    }
-    if (/(servicio|servicios|conviene|recomiendas|quiero|necesito|ayuda)/.test(t)) {
-      return `Trabajamos tres servicios: ${priceList} Cuéntame si necesitas presencia en internet, una marca más sólida o acompañamiento mensual, y te digo por dónde empezar.`;
-    }
-    if (/(hola|buenas|hey|saludos|buenos d[ií]as|buenas tardes|buenas noches)/.test(t)) {
-      return `¡Hola! Soy KAI, tu agente en /NEXO. Puedo orientarte con tu web, tu marca o tu asistente virtual, y explicarte el pago y la entrega. ¿Qué necesita tu negocio ahora?`;
-    }
-    if (/(gracias|genial|perfecto|excelente|buen[ií]simo)/.test(t)) {
-      return `¡Con gusto! Cuando quieras seguimos. Si ya sabes qué necesitas, entra a Servicios y envía tu solicitud; si tienes dudas, aquí estoy.`;
-    }
-    return `Te leo. Cuéntame si buscas una web, branding o un asistente virtual, o si quieres registrar una idea. Si necesitas algo puntual, R/DEV también puede responderte por aquí.`;
   }
 
   async function sendKaiMessage(text) {
     const content = String(text || '').trim();
     if (!content || state.kai.busy) return;
     if (content.length > 1000) { toast('El mensaje es demasiado largo (máx. 1000 caracteres).'); return; }
+    const active = state.kai.agent === 'vex' ? 'vex' : 'kai';
+    if (active === 'kai' && !kaiAccess().active) {
+      toast('KAI no está activo en tu cuenta. Actívalo con el plan Asistente o habla con VEX.');
+      return;
+    }
     state.kai.busy = true;
     const form = $('#form-kai');
     const btn = form ? form.querySelector('button[type=submit]') : null;
     if (btn) { btn.disabled = true; btn.textContent = 'Enviando…'; }
-    const ins = await sb.from('messages').insert({ user_id: state.me.id, sender: 'user', content });
+    const ins = await sb.from('messages').insert({ user_id: state.me.id, sender: 'user', content, agent: active });
     if (ins.error) {
       state.kai.busy = false;
       if (btn) { btn.disabled = false; btn.innerHTML = 'Enviar <span class="arr">→</span>'; }
       toast('No se pudo enviar: ' + ins.error.message);
       return;
     }
-    const replyText = kaiReply(content);
-    const rp = await sb.rpc('kai_say', { p_content: replyText });
+    const replyText = agentReply(content, active);
+    const rp = await sb.rpc('agent_say', { p_agent: active, p_content: replyText });
     state.kai.busy = false;
-    if (rp.error) toast('KAI recibió tu mensaje, pero no pudo responder al instante.');
+    if (rp.error) {
+      const needsPay = /activo|activa|pago|plan/i.test(rp.error.message || '');
+      toast(needsPay && active === 'kai' ? 'KAI no está activo en tu cuenta. Renueva el plan Asistente para continuar.' : 'El agente recibió tu mensaje, pero no pudo responder al instante.');
+    }
     await loadKaiChat();
     renderShell();
     const input = $('#form-kai textarea');
@@ -1603,7 +2085,7 @@
   async function submitKaiMessage(form) {
     const ta = form.querySelector('textarea[name=content]');
     const content = String((ta && ta.value) || '').trim();
-    if (!content) { toast('Escribe un mensaje para KAI.'); if (ta) ta.focus(); return; }
+    if (!content) { toast('Escribe un mensaje.'); if (ta) ta.focus(); return; }
     if (ta) ta.value = '';
     await sendKaiMessage(content);
   }
@@ -1615,7 +2097,7 @@
     if (!content) { toast('Escribe la respuesta.'); return; }
     const btn = form.querySelector('button[type=submit]');
     if (btn) { btn.disabled = true; btn.textContent = 'Enviando…'; }
-    const { data, error } = await sb.from('messages').insert({ user_id: userId, sender: 'kai', content, by_admin: true }).select('*').single();
+    const { data, error } = await sb.from('messages').insert({ user_id: userId, sender: 'kai', content, by_admin: true, agent: 'kai' }).select('*').single();
     if (error) {
       if (btn) { btn.disabled = false; btn.innerHTML = 'Enviar <span class="arr">→</span>'; }
       toast('No se pudo enviar: ' + error.message);
@@ -1899,6 +2381,17 @@
     if (act === 'admin-suspend') { e.preventDefault(); await adminToggleSuspend(a); return; }
     if (act === 'password-open') { e.preventDefault(); openPasswordModal(); return; }
     if (act === 'kai-quick') { e.preventDefault(); await sendKaiMessage(a.dataset.text || ''); return; }
+    if (act === 'agent-switch') {
+      e.preventDefault();
+      const ag = a.dataset.agent === 'vex' ? 'vex' : 'kai';
+      state.kai.agent = ag;
+      const target = '#/kai/' + ag;
+      if (location.hash === target) { renderShell(); } else { location.hash = target; }
+      return;
+    }
+    if (act === 'comments-toggle') { e.preventDefault(); await toggleComments(a.dataset.post); return; }
+    if (act === 'comment-del') { e.preventDefault(); await deleteComment(a.dataset.comment, a.dataset.post, a); return; }
+    if (act === 'admin-renew') { e.preventDefault(); await adminRenewHire(a); return; }
     if (act === 'idea-filter') {
       e.preventDefault();
       state.ideas.filter = a.dataset.filter || 'todas';
@@ -1923,6 +2416,7 @@
     if (f.id === 'form-login') { e.preventDefault(); await submitLogin(f); }
     else if (f.id === 'form-signup') { e.preventDefault(); await submitSignup(f); }
     else if (f.classList.contains('js-composer')) { e.preventDefault(); await submitPost(f); }
+    else if (f.classList.contains('comment-form')) { e.preventDefault(); await submitComment(f); }
     else if (f.id === 'form-profile') { e.preventDefault(); await submitProfile(f); }
     else if (f.id === 'form-hire') { e.preventDefault(); await submitHire(f); }
     else if (f.id === 'form-password') { e.preventDefault(); await submitPassword(f); }
