@@ -551,7 +551,8 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--chalk);-webkit-box-shadow:0
 .agent-opt.is-on .agent-opt-id b{color:var(--volt)}
 .agent-opt-dot{width:7px;height:7px;border-radius:50%;background:transparent;border:1px solid var(--mute);flex:none}
 .agent-opt.is-on .agent-opt-dot{background:var(--live);border-color:var(--live)}
-.agent-opt--kai:not(.is-on) .agent-opt-dot{background:transparent;border-color:var(--warn)}
+.agent-opt--kai.is-locked .agent-opt-dot{background:transparent;border-color:var(--warn)}
+.agent-opt--kai.is-locked.is-on .agent-opt-dot{background:var(--warn);border-color:var(--warn)}
 .ag-lock{font-family:var(--mono);font-size:.42rem;letter-spacing:.06em;text-transform:uppercase;color:var(--warn);border:1px solid rgba(255,138,128,.5);padding:2px 5px;flex:none;white-space:nowrap}
 .chat-head img.is-vex{object-fit:cover;background:var(--void);border-color:var(--rule-2)}
 .msg-av--vex{background:var(--void);border-color:var(--rule-2)}
@@ -605,6 +606,6 @@ input:-webkit-autofill{-webkit-text-fill-color:var(--chalk);-webkit-box-shadow:0
 
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

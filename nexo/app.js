@@ -145,12 +145,16 @@
     return /mes/i.test(a.period || '') ? `${priceLabel(a.price_usd)}/mes` : `${priceLabel(a.price_usd)} ${a.period || ''}`.trim();
   }
 
-  /* Acceso a KAI: plan Asistente pagado en el mes en curso. Vence el día 1 de cada mes. */
+  /* Acceso a KAI: plan Asistente pagado en el mes en curso. Vence el día 1 de cada mes.
+     La cuenta admin (momo) tiene KAI siempre activo, sin plan ni pago, para probar todo. */
   function kaiAccess() {
+    const m0 = startOfMonth();
+    if (isAdmin()) {
+      return { active: true, hire: null, expired: false, expiredAt: null, pending: false, hasPending: false, until: startOfNextMonth(), monthStart: m0, admin: true };
+    }
     const hs = (state.hires || []).filter(h => h.service_code === 'assistant' && h.status !== 'cancelado');
     const paid = hs.filter(h => h.payment_status === 'pagado');
     const byPaid = (a, b) => new Date(b.paid_at || b.created_at) - new Date(a.paid_at || a.created_at);
-    const m0 = startOfMonth();
     const valid = paid.filter(h => {
       const t = new Date(h.paid_at || h.created_at);
       return !isNaN(t) && t >= m0;
@@ -525,7 +529,7 @@
       <span class="path">rdev/<b>agentes</b></span>
       <div class="mini-agent">
         <img src="assets/kai-avatar.jpg" alt="" width="38" height="38" loading="lazy">
-        <div><h3 class="sec-title" style="font-size:1rem">KAI</h3><p class="hint" style="margin-top:1px">Premium · ${esc(assistantPriceLabel())}${acc.active ? ' · activo' : ''}</p></div>
+        <div><h3 class="sec-title" style="font-size:1rem">KAI</h3><p class="hint" style="margin-top:1px">Premium · ${esc(assistantPriceLabel())}${acc.admin ? ' · activo (admin)' : acc.active ? ' · activo' : ''}</p></div>
       </div>
       <div class="mini-agent">
         <img src="assets/vex.svg" alt="" width="38" height="38" loading="lazy">
@@ -932,7 +936,10 @@
       : '<span class="chip chip--live">Disponible</span>';
     let access;
     if (kai) {
-      if (acc.active) {
+      if (acc.admin) {
+        access = `<p class="ag-status"><b>Cuenta admin: siempre activo.</b> KAI está disponible para probar todas las funciones sin plan ni pago.</p>
+          <div class="row"><a class="btn btn-sm" href="#/kai/kai">Hablar con KAI <span class="arr">→</span></a></div>`;
+      } else if (acc.active) {
         access = `<p class="ag-status"><b>Activo en tu cuenta</b> hasta el ${esc(fmtDate(acc.until.toISOString()))}. Renueva cuando llegue el día 1.</p>
           <div class="row"><a class="btn btn-sm" href="#/kai/kai">Hablar con KAI <span class="arr">→</span></a><a class="btn btn-ghost btn-sm" href="#/contrataciones">Mis contrataciones</a></div>`;
       } else if (acc.pending) {
@@ -1038,9 +1045,10 @@
       const on = active === code;
       const sub = code === 'vex'
         ? 'Gratis · preguntas comunes'
-        : (acc.active ? `Premium · activo` : `Premium · ${assistantPriceLabel()}`);
-      const lock = code === 'kai' && !acc.active ? '<span class="ag-lock" aria-label="No activo">Bloqueado</span>' : '';
-      return `<button class="agent-opt${on ? ' is-on' : ''}${code === 'kai' ? ' agent-opt--kai' : ''}" type="button" role="tab" aria-selected="${on}" data-action="agent-switch" data-agent="${code}">
+        : (acc.admin ? 'Premium · admin activo' : acc.active ? `Premium · activo` : `Premium · ${assistantPriceLabel()}`);
+      const locked = code === 'kai' && !acc.active;
+      const lock = locked ? '<span class="ag-lock" aria-label="No contratado">No contratado</span>' : '';
+      return `<button class="agent-opt${on ? ' is-on' : ''}${code === 'kai' ? ' agent-opt--kai' : ''}${locked ? ' is-locked' : ''}" type="button" role="tab" aria-selected="${on}" data-action="agent-switch" data-agent="${code}">
         <img src="${esc(meta.avatar)}" alt="" width="34" height="34" loading="lazy">
         <span class="agent-opt-id"><b>${esc(meta.name)}</b><small>${esc(sub)}</small></span>
         ${lock}<span class="agent-opt-dot" aria-hidden="true"></span>
@@ -1071,31 +1079,31 @@
           <button class="btn" type="submit">Enviar <span class="arr">→</span></button>
         </form>`;
     } else if (kaiLocked) {
-      headSub = 'Premium · no activo en tu cuenta';
+      headSub = acc.pending ? 'Premium · pago pendiente' : acc.expired ? 'Premium · vencido' : 'Premium · no contratado';
       const statusText = acc.pending
         ? `<b>Tu pago está pendiente.</b> Ya registraste tu solicitud del plan Asistente (${esc(assistantPriceLabel())}). KAI se activa en tu cuenta cuando R/DEV confirme el pago.`
         : acc.expired
           ? `<b>Tu plan venció el ${esc(fmtDate(acc.monthStart.toISOString()))}.</b> KAI se renueva por mes calendario: el plan venció el día 1. Renueva por ${esc(assistantPriceLabel())} para volver a hablar con KAI.`
-          : `<b>KAI no está activo en tu cuenta.</b> Es el agente premium: se activa con el plan Asistente virtual (${esc(assistantPriceLabel())}) y dura hasta el día 1 del mes siguiente.`;
+          : `Es el agente premium: se activa con el plan Asistente virtual (${esc(assistantPriceLabel())}) y dura hasta el día 1 del mes siguiente.`;
       const cta = acc.pending
         ? `<a class="btn" href="#/contrataciones">Ver mi solicitud <span class="arr">→</span></a>`
         : `<button class="btn" type="button" data-action="hire" data-service="assistant">${acc.expired ? 'Renovar KAI' : 'Activar KAI'} · ${esc(assistantPriceLabel())} <span class="arr">→</span></button>`;
       body = `${notice}
         <div class="chat-locked" id="chatThread">
           <div class="chat-locked-ico" aria-hidden="true"><img src="assets/kai-avatar.jpg" alt="" width="64" height="64" loading="lazy"></div>
-          <h3>KAI está bloqueado en tu cuenta.</h3>
+          <h3>KAI no está contratado todavía.</h3>
           <p>${statusText}</p>
           <div class="row" style="justify-content:center;flex-wrap:wrap">
             ${cta}
             <a class="btn btn-ghost" href="#/kai/vex">Hablar con VEX gratis</a>
           </div>
-          <p class="hint">Mientras tanto, VEX responde al instante preguntas comunes. KAI se renueva el día 1 de cada mes.</p>
+          <p class="hint">Mientras tanto, VEX responde al instante preguntas comunes. KAI es mensual y vence el día 1 de cada mes.</p>
         </div>`;
     } else {
-      headSub = `En línea · agente premium · activo hasta el ${fmtDate(acc.until.toISOString())}`;
+      headSub = acc.admin ? 'En línea · agente premium · cuenta admin (siempre activo)' : `En línea · agente premium · activo hasta el ${fmtDate(acc.until.toISOString())}`;
       const quick = ['¿Qué servicio me conviene?', '¿Cuándo se renueva KAI?', '¿Cómo va mi proyecto?', '¿Cómo se paga?', 'Quiero una web']
         .map(t => `<button type="button" data-action="kai-quick" data-text="${esc(t)}">${esc(t)}</button>`).join('');
-      const empty = `<div class="chat-empty">KAI está activo en tu cuenta.<br>Saluda o cuéntale qué necesita tu negocio: te orienta, arma tu solicitud y sigue tus servicios.</div>`;
+      const empty = `<div class="chat-empty">${acc.admin ? 'KAI está activo en tu cuenta de admin, siempre disponible para probar.' : 'KAI está activo en tu cuenta.'}<br>Saluda o cuéntale qué necesita tu negocio: te orienta, arma tu solicitud y sigue tus servicios.</div>`;
       body = `${notice}
         <div class="chat-thread" id="chatThread" aria-live="polite">${msgs.length ? msgs.map(m => messageHTML(m, { agent: active })).join('') : empty}</div>
         <div class="chat-quick">${quick}</div>
@@ -1114,10 +1122,12 @@
           <span class="path">rdev/<b>plan-asistente</b></span>
           <h2 class="sec-title">Tu acceso a KAI</h2>
           <p style="font-size:.9rem;color:var(--soft);line-height:1.5">${acc.active
-            ? `Activo en tu cuenta hasta el <b>${esc(fmtDate(acc.until.toISOString()))}</b>. El plan es mensual y se renueva el día 1 de cada mes.`
+            ? (acc.admin
+              ? `Cuenta admin: <b>KAI está activo siempre</b>, sin costo y sin plan Asistente, para probar todas las funciones.`
+              : `Activo en tu cuenta hasta el <b>${esc(fmtDate(acc.until.toISOString()))}</b>. El plan es mensual y se renueva el día 1 de cada mes.`)
             : `KAI se activa con el plan Asistente (${esc(assistantPriceLabel())}) y vence el día 1 de cada mes.`}</p>
           ${acc.active
-            ? `<a class="btn btn-ghost btn-sm btn-block" href="#/contrataciones">Ver mi plan en Contrataciones</a>`
+            ? (acc.admin ? '' : `<a class="btn btn-ghost btn-sm btn-block" href="#/contrataciones">Ver mi plan en Contrataciones</a>`)
             : `<button class="btn btn-sm btn-block" type="button" data-action="hire" data-service="assistant">${acc.expired ? 'Renovar KAI' : 'Activar KAI'} · ${esc(assistantPriceLabel())}</button>`}
         </section>`
       : '';
@@ -1931,7 +1941,9 @@
   function myHiresSummary() {
     const hs = state.hires || [];
     const acc = kaiAccess();
-    const kaiLine = acc.active
+    const kaiLine = acc.admin
+      ? 'Tu cuenta admin tiene KAI activo siempre para probar, sin plan ni pago.'
+      : acc.active
       ? `KAI está activo en tu cuenta hasta el ${fmtDate(acc.until.toISOString())}.`
       : acc.pending ? 'Tu plan Asistente está pendiente de confirmación de pago.'
       : acc.expired ? `Tu plan Asistente venció el ${fmtDate(acc.monthStart.toISOString())}; puedes renovarlo en Agentes.`
@@ -1972,8 +1984,8 @@
           : `La entrega aparece en Mis contrataciones: enlace, nota y estado del servicio. El plazo lo coordina R/DEV contigo por Instagram (${ig}).`;
       case 'kai_premium':
         return kai
-          ? `KAI es el agente premium: se activa en tu cuenta con el plan Asistente virtual (${assistantPriceLabel()}) y responde bajo las directrices de R/DEV. Es mensual por mes calendario: vence el día 1 de cada mes y, si no lo renuevas, KAI queda bloqueado y solo sigue disponible VEX (gratis). Se activa cuando R/DEV confirma tu pago; puedes solicitarlo o renovarlo desde Agentes.`
-          : `KAI es el agente premium: se activa con el plan Asistente virtual (${assistantPriceLabel()}). Es mensual y vence el día 1 de cada mes: si no se renueva, KAI queda bloqueado. Se solicita o renueva desde Agentes. Para el detalle de tu caso, habla con KAI.`;
+          ? `KAI es el agente premium: se activa en tu cuenta con el plan Asistente virtual (${assistantPriceLabel()}) y responde bajo las directrices de R/DEV. Es mensual por mes calendario: vence el día 1 de cada mes y, si no lo renuevas, KAI deja de estar disponible y solo sigue VEX (gratis). Se activa cuando R/DEV confirma tu pago; puedes solicitarlo o renovarlo desde Agentes.`
+          : `KAI es el agente premium: se activa con el plan Asistente virtual (${assistantPriceLabel()}). Es mensual y vence el día 1 de cada mes: si no se renueva, KAI deja de estar disponible. Se solicita o renueva desde Agentes. Para el detalle de tu caso, habla con KAI.`;
       case 'web':
         return kai
           ? `La Creación de web cuesta ${priceLabel(w.price_usd)} (${w.period}): diseño alineado a tu marca, versión para teléfono y escritorio, y publicada en internet. Puedes activarla en Agentes → Contratar; queda registrada en tu cuenta y R/DEV te escribe por Instagram para coordinar el pago y el arranque.`
