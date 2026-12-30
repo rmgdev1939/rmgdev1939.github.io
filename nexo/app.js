@@ -105,7 +105,7 @@
     following: new Set(),
     feed: { kind: 'all', posts: [] },
     hires: [],
-    kai: { messages: [], announcement: '', busy: false, agent: 'kai' },
+    kai: { messages: [], announcement: '', busy: false, agent: 'kai', attachment: null, aiReady: null },
     kaiProfile: null,
     comments: { open: [], byPost: {} },
     ideas: { list: [], filter: 'todas' },
@@ -239,6 +239,15 @@
     if (!ks.error && ks.data) state.kai.announcement = ks.data.announcement || '';
   }
 
+  /* ¿La IA de KAI está conectada? (se pregunta una vez por sesión a la Edge Function kai-ai) */
+  async function loadKaiAiStatus() {
+    if (state.kai.aiReady !== null || !state.me || !kaiAccess().active) return;
+    try {
+      const { data, error } = await sb.functions.invoke('kai-ai', { body: { action: 'status' } });
+      state.kai.aiReady = !error && !!(data && data.ok && data.ai);
+    } catch (e) { state.kai.aiReady = false; }
+  }
+
   async function loadIdeas() {
     const { data, error } = await sb.from('ideas')
       .select('id, title, description, status, admin_note, created_at, updated_at, author_id, author:profiles!ideas_author_id_fkey(id, username, display_name, role)')
@@ -284,6 +293,7 @@
     else if (route === 'kai') {
       if (params && (params.agent === 'vex' || params.agent === 'kai')) state.kai.agent = params.agent;
       await Promise.all([loadKaiChat(), loadServices(), loadMyHires(), loadKaiProfile()]);
+      if (state.kai.agent === 'kai' && kaiAccess().active) await loadKaiAiStatus();
     }
     else if (route === 'ideas') { await loadIdeas(); }
     else if (route === 'trabajos') { await loadWorks(); }
@@ -302,7 +312,7 @@
     state.users = []; state.follows = []; state.following = new Set();
     state.feed = { kind: 'all', posts: [] };
     state.hires = [];
-    state.kai = { messages: [], announcement: '', busy: false, agent: 'kai' };
+    state.kai = { messages: [], announcement: '', busy: false, agent: 'kai', attachment: null, aiReady: null };
     state.comments = { open: [], byPost: {} };
     state.ideas = { list: [], filter: 'todas' };
     state.works = [];
@@ -1038,6 +1048,92 @@
     </div>`;
   }
 
+  function typingHTML(agent) {
+    const isVex = agent === 'vex';
+    const avSrc = isVex ? 'assets/vex.svg' : 'assets/kai-avatar.jpg';
+    return `<div class="msg msg--kai${isVex ? ' msg--vex' : ''} msg--typing" aria-live="polite">
+      <img class="msg-av${isVex ? ' msg-av--vex' : ''}" src="${avSrc}" alt="" width="26" height="26">
+      <div class="msg-body"><div class="msg-bubble"><span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${isVex ? 'VEX' : 'KAI'} está escribiendo…</span></div></div>
+    </div>`;
+  }
+
+  function chatAttachHTML() {
+    const att = state.kai.attachment;
+    if (!att) return '';
+    return `<div class="chat-attach-chip">
+      <img src="${esc(att)}" alt="Imagen adjunta">
+      <span>Imagen lista para enviar. KAI la verá junto con tu mensaje.</span>
+      <button class="chat-attach-x" type="button" data-action="kai-image-clear">Quitar</button>
+    </div>`;
+  }
+
+  function syncChatAttach() {
+    const slot = document.getElementById('chatAttach');
+    if (slot) slot.innerHTML = chatAttachHTML();
+    const btn = document.querySelector('.chat-attach-btn');
+    if (btn) btn.classList.toggle('is-on', !!state.kai.attachment);
+  }
+
+  function chatFormHTML(active) {
+    const isKai = active === 'kai';
+    const busy = !!state.kai.busy;
+    const attachBtn = isKai
+      ? `<label class="chat-attach-btn${state.kai.attachment ? ' is-on' : ''}" title="Adjuntar una imagen (PNG, JPG, WebP o GIF)"><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-action="kai-image" tabindex="-1" aria-label="Adjuntar imagen para KAI">Adjuntar imagen</label>`
+      : '';
+    return `<div class="chat-attach-slot" id="chatAttach">${isKai ? chatAttachHTML() : ''}</div>
+      <form class="chat-form" id="form-kai" autocomplete="off">
+        <textarea class="input" name="content" rows="1" maxlength="1000" placeholder="${isKai ? 'Escríbele a KAI…' : 'Pregúntale algo común a VEX…'}" aria-label="Mensaje para ${isKai ? 'KAI' : 'VEX'}"></textarea>
+        <div class="chat-actions">
+          ${attachBtn}
+          <button class="btn" type="submit"${busy ? ' disabled' : ''}>${busy ? 'Escribiendo…' : 'Enviar <span class="arr">→</span>'}</button>
+        </div>
+      </form>`;
+  }
+
+  function fileToDataURL(file) {
+    return new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ''));
+      fr.onerror = () => reject(fr.error || new Error('read'));
+      fr.readAsDataURL(file);
+    });
+  }
+
+  /* Deja la imagen lista para enviar: si es liviana va tal cual; si pesa, se reduce en canvas. */
+  async function prepareKaiImage(file) {
+    if (!file) return '';
+    if (!/^image\/(png|jpeg|webp|gif)$/i.test(file.type)) { toast('Usa una imagen PNG, JPG, WebP o GIF.'); return ''; }
+    if (file.size > 8 * 1024 * 1024) { toast('La imagen es muy grande (máx. 8 MB).'); return ''; }
+    let raw = '';
+    try { raw = await fileToDataURL(file); } catch (e) { raw = ''; }
+    if (!raw) return '';
+    const LIMIT = 1_600_000;
+    if (raw.length <= LIMIT) return raw;
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const i = new Image();
+        i.onload = () => resolve(i);
+        i.onerror = () => reject(new Error('img'));
+        i.src = raw;
+      });
+      const w0 = img.naturalWidth || img.width || 1;
+      const h0 = img.naturalHeight || img.height || 1;
+      const scale = Math.min(1, 1400 / Math.max(w0, h0));
+      const w = Math.max(1, Math.round(w0 * scale));
+      const h = Math.max(1, Math.round(h0 * scale));
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      if (!ctx) return raw.length <= 3_600_000 ? raw : '';
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+      let out = cv.toDataURL('image/jpeg', 0.85);
+      if (out.length > LIMIT) out = cv.toDataURL('image/jpeg', 0.72);
+      return out.length <= 3_600_000 ? out : '';
+    } catch (e) {
+      return raw.length <= 3_600_000 ? raw : '';
+    }
+  }
+
   function agentSelectorHTML(active) {
     const acc = kaiAccess();
     const opt = (code) => {
@@ -1072,12 +1168,9 @@
         .map(t => `<button type="button" data-action="kai-quick" data-text="${esc(t)}">${esc(t)}</button>`).join('');
       const empty = `<div class="chat-empty">VEX responde al instante preguntas comunes sobre /NEXO: servicios, precios, pagos, entregas, ideas, feed y tu cuenta.<br><span class="hint">No da atención personalizada ni revisa tu caso.</span></div>`;
       body = `${notice}
-        <div class="chat-thread" id="chatThread" aria-live="polite">${msgs.length ? msgs.map(m => messageHTML(m, { agent: active })).join('') : empty}</div>
+        <div class="chat-thread" id="chatThread" aria-live="polite">${msgs.length ? msgs.map(m => messageHTML(m, { agent: active })).join('') : empty}${state.kai.busy ? typingHTML('vex') : ''}</div>
         <div class="chat-quick">${quick}</div>
-        <form class="chat-form" id="form-kai" autocomplete="off">
-          <textarea class="input" name="content" rows="1" maxlength="1000" placeholder="Pregúntale algo común a VEX…" aria-label="Mensaje para VEX" required></textarea>
-          <button class="btn" type="submit">Enviar <span class="arr">→</span></button>
-        </form>`;
+        ${chatFormHTML('vex')}`;
     } else if (kaiLocked) {
       headSub = acc.pending ? 'Premium · pago pendiente' : acc.expired ? 'Premium · vencido' : 'Premium · no contratado';
       const statusText = acc.pending
@@ -1100,17 +1193,16 @@
           <p class="hint">Mientras tanto, VEX responde al instante preguntas comunes. KAI es mensual y vence el día 1 de cada mes.</p>
         </div>`;
     } else {
-      headSub = acc.admin ? 'En línea · agente premium · cuenta admin (siempre activo)' : `En línea · agente premium · activo hasta el ${fmtDate(acc.until.toISOString())}`;
+      const aiOn = state.kai.aiReady === true;
+      const aiTag = aiOn ? 'IA conectada' : (acc.admin ? 'IA pendiente' : 'agente premium');
+      headSub = acc.admin ? `En línea · ${aiTag} · cuenta admin` : `En línea · ${aiTag} · activo hasta el ${fmtDate(acc.until.toISOString())}`;
       const quick = ['¿Qué servicio me conviene?', '¿Cuándo se renueva KAI?', '¿Cómo va mi proyecto?', '¿Cómo se paga?', 'Quiero una web']
         .map(t => `<button type="button" data-action="kai-quick" data-text="${esc(t)}">${esc(t)}</button>`).join('');
       const empty = `<div class="chat-empty">${acc.admin ? 'KAI está activo en tu cuenta de admin, siempre disponible para probar.' : 'KAI está activo en tu cuenta.'}<br>Saluda o cuéntale qué necesita tu negocio: te orienta, arma tu solicitud y sigue tus servicios.</div>`;
       body = `${notice}
-        <div class="chat-thread" id="chatThread" aria-live="polite">${msgs.length ? msgs.map(m => messageHTML(m, { agent: active })).join('') : empty}</div>
+        <div class="chat-thread" id="chatThread" aria-live="polite">${msgs.length ? msgs.map(m => messageHTML(m, { agent: active })).join('') : empty}${state.kai.busy ? typingHTML('kai') : ''}</div>
         <div class="chat-quick">${quick}</div>
-        <form class="chat-form" id="form-kai" autocomplete="off">
-          <textarea class="input" name="content" rows="1" maxlength="1000" placeholder="Escríbele a KAI…" aria-label="Mensaje para KAI" required></textarea>
-          <button class="btn" type="submit">Enviar <span class="arr">→</span></button>
-        </form>`;
+        ${chatFormHTML('kai')}`;
     }
     const svcs = state.services.length ? state.services.map(s => `<div class="mini-hire" style="cursor:default">
         <div class="suggest-id"><span class="suggest-name">${esc(s.name)}</span><span class="suggest-handle">${priceLabel(s.price_usd)} USD · ${esc(s.period)}</span></div>
@@ -1126,6 +1218,7 @@
               ? `Cuenta admin: <b>KAI está activo siempre</b>, sin costo y sin plan Asistente, para probar todas las funciones.`
               : `Activo en tu cuenta hasta el <b>${esc(fmtDate(acc.until.toISOString()))}</b>. El plan es mensual y se renueva el día 1 de cada mes.`)
             : `KAI se activa con el plan Asistente (${esc(assistantPriceLabel())}) y vence el día 1 de cada mes.`}</p>
+          ${acc.active && active === 'kai' && state.kai.aiReady === true ? `<p class="hint" style="margin-top:8px">KAI con IA: entiende tu caso, revisa tus contrataciones, registra solicitudes e ideas y puede mirar una imagen (logo, captura, referencia) que le adjuntes.</p>` : ''}
           ${acc.active
             ? (acc.admin ? '' : `<a class="btn btn-ghost btn-sm btn-block" href="#/contrataciones">Ver mi plan en Contrataciones</a>`)
             : `<button class="btn btn-sm btn-block" type="button" data-action="hire" data-service="assistant">${acc.expired ? 'Renovar KAI' : 'Activar KAI'} · ${esc(assistantPriceLabel())}</button>`}
@@ -2061,8 +2154,28 @@
     }
   }
 
-  async function sendKaiMessage(text) {
-    const content = String(text || '').trim();
+  /* Llama a la Edge Function kai-ai (Gemini/DeepSeek gratis o de pago según secretos de Supabase).
+     Devuelve { ok, code, message }. Si la IA no está disponible, quien llama cae al motor de reglas. */
+  async function callKaiAI(content, image) {
+    try {
+      const body = image ? { content, image } : { content };
+      const { data, error } = await sb.functions.invoke('kai-ai', { body });
+      if (error) {
+        let info = null;
+        try { if (error.context && typeof error.context.json === 'function') info = await error.context.json(); } catch (e) { info = null; }
+        return { ok: false, code: (info && info.code) || 'unavailable', message: (info && info.message) || '' };
+      }
+      if (data && data.ok) return { ok: true };
+      return { ok: false, code: (data && data.code) || 'unavailable', message: (data && data.message) || '' };
+    } catch (e) {
+      return { ok: false, code: 'unavailable', message: '' };
+    }
+  }
+
+  async function sendKaiMessage(text, opts = {}) {
+    const image = opts && opts.image ? String(opts.image) : '';
+    const rawText = String(text || '').trim();
+    const content = rawText ? (image ? ('[Imagen] ' + rawText) : rawText) : (image ? 'Imagen adjunta' : '');
     if (!content || state.kai.busy) return;
     if (content.length > 1000) { toast('El mensaje es demasiado largo (máx. 1000 caracteres).'); return; }
     const active = state.kai.agent === 'vex' ? 'vex' : 'kai';
@@ -2071,23 +2184,45 @@
       return;
     }
     state.kai.busy = true;
-    const form = $('#form-kai');
-    const btn = form ? form.querySelector('button[type=submit]') : null;
-    if (btn) { btn.disabled = true; btn.textContent = 'Enviando…'; }
     const ins = await sb.from('messages').insert({ user_id: state.me.id, sender: 'user', content, agent: active });
     if (ins.error) {
       state.kai.busy = false;
-      if (btn) { btn.disabled = false; btn.innerHTML = 'Enviar <span class="arr">→</span>'; }
+      if (active === 'kai' && image) state.kai.attachment = image;
       toast('No se pudo enviar: ' + ins.error.message);
       return;
     }
-    const replyText = agentReply(content, active);
-    const rp = await sb.rpc('agent_say', { p_agent: active, p_content: replyText });
-    state.kai.busy = false;
-    if (rp.error) {
-      const needsPay = /activo|activa|pago|plan/i.test(rp.error.message || '');
-      toast(needsPay && active === 'kai' ? 'KAI no está activo en tu cuenta. Renueva el plan Asistente para continuar.' : 'El agente recibió tu mensaje, pero no pudo responder al instante.');
+    // Muestra el mensaje enviado y el indicador de "escribiendo…" mientras responde el agente.
+    await loadKaiChat();
+    renderShell();
+
+    let useRules = active === 'vex';
+    if (active === 'kai') {
+      const ai = await callKaiAI(content, image);
+      if (ai.ok) {
+        state.kai.aiReady = true;
+        useRules = false;
+      } else if (ai.code === 'kai_inactive') {
+        useRules = false;
+        toast('KAI no está activo en tu cuenta. Renueva el plan Asistente para continuar.');
+      } else if (ai.code === 'rate_limit') {
+        useRules = false;
+        toast(ai.message || 'Vas muy rápido. Espera un momento antes de seguir.');
+      } else {
+        // IA no configurada, sin cupo o caída: KAI responde con el motor de reglas para no dejar el chat vacío.
+        if (ai.code !== 'ai_not_configured') console.warn('[kai-ai]', ai.code, ai.message || '');
+        useRules = true;
+      }
     }
+
+    if (useRules) {
+      const replyText = agentReply(content, active);
+      const rp = await sb.rpc('agent_say', { p_agent: active, p_content: replyText });
+      if (rp.error) {
+        const needsPay = /activo|activa|pago|plan/i.test(rp.error.message || '');
+        toast(needsPay && active === 'kai' ? 'KAI no está activo en tu cuenta. Renueva el plan Asistente para continuar.' : 'El agente recibió tu mensaje, pero no pudo responder al instante.');
+      }
+    }
+    state.kai.busy = false;
     await loadKaiChat();
     renderShell();
     const input = $('#form-kai textarea');
@@ -2097,9 +2232,12 @@
   async function submitKaiMessage(form) {
     const ta = form.querySelector('textarea[name=content]');
     const content = String((ta && ta.value) || '').trim();
-    if (!content) { toast('Escribe un mensaje.'); if (ta) ta.focus(); return; }
+    const active = state.kai.agent === 'vex' ? 'vex' : 'kai';
+    const image = active === 'kai' ? (state.kai.attachment || '') : '';
+    if (!content && !image) { toast('Escribe un mensaje.'); if (ta) ta.focus(); return; }
     if (ta) ta.value = '';
-    await sendKaiMessage(content);
+    if (image) state.kai.attachment = null;
+    await sendKaiMessage(content, { image });
   }
 
   async function submitAdminReply(form) {
@@ -2393,6 +2531,7 @@
     if (act === 'admin-suspend') { e.preventDefault(); await adminToggleSuspend(a); return; }
     if (act === 'password-open') { e.preventDefault(); openPasswordModal(); return; }
     if (act === 'kai-quick') { e.preventDefault(); await sendKaiMessage(a.dataset.text || ''); return; }
+    if (act === 'kai-image-clear') { e.preventDefault(); state.kai.attachment = null; syncChatAttach(); return; }
     if (act === 'agent-switch') {
       e.preventDefault();
       const ag = a.dataset.agent === 'vex' ? 'vex' : 'kai';
@@ -2440,6 +2579,18 @@
     else if (f.dataset.adminReply) { e.preventDefault(); await submitAdminReply(f); }
     else if (f.dataset.adminWork !== undefined) { e.preventDefault(); await submitAdminWork(f); }
     else if (f.dataset.adminIdea) { e.preventDefault(); await submitAdminIdea(f); }
+  });
+
+  document.addEventListener('change', async (e) => {
+    const t = e.target;
+    if (!(t instanceof HTMLInputElement) || t.dataset.action !== 'kai-image') return;
+    const file = t.files && t.files[0];
+    t.value = '';
+    if (!file) return;
+    const data = await prepareKaiImage(file);
+    if (!data) { toast('No se pudo preparar la imagen. Prueba con una más liviana (JPG o PNG).'); return; }
+    state.kai.attachment = data;
+    syncChatAttach();
   });
 
   document.addEventListener('input', (e) => {
