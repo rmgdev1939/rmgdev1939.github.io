@@ -2,33 +2,986 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
+<script>document.documentElement.classList.add('js')</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="R/DEV /NEXO es el sistema de R/DEV donde tu negocio consigue su web ($30), su marca ($15) y un asistente virtual ($5/mes). Dos agentes: VEX gratis para preguntas comunes y KAI premium, que vence el día 1 de cada mes. Habla con ellos, sigue tus pagos y entregas y explora trabajos reales.">
 <meta name="theme-color" content="#050505">
-<title>R/DEV · Redirigiendo a /NEXO</title>
-<meta http-equiv="refresh" content="0; url=nexo/">
-<link rel="canonical" href="https://rmgdev1939.github.io/nexo/">
-<script>location.replace('nexo/' + location.search + location.hash);</script>
+<meta property="og:type" content="website">
+<meta property="og:title" content="R/DEV /NEXO · Tu negocio, con su propio agente">
+<meta property="og:description" content="El sistema de R/DEV para tu negocio: web, marca y asistente virtual. Dos agentes: VEX gratis y KAI premium. Web $30 · Branding $15 · Asistente virtual $5/mes.">
+<meta property="og:url" content="https://nxo.qd.je/">
+<meta property="og:image" content="https://nxo.qd.je/assets/kai.jpg">
+<title>R/DEV /NEXO · Tu negocio, con su propio agente</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201024%201024%22%3E%3Crect%20width%3D%221024%22%20height%3D%221024%22%20rx%3D%22190%22%20fill%3D%22%23FFD60A%22%2F%3E%3Cpath%20d%3D%22M293.02%20630.80L293.02%20383.30L458.67%20383.30Q494.92%20383.30%20517.08%20386.52Q539.23%20389.75%20550.67%20397.64Q562.11%20405.54%20566.14%20419.23Q570.17%20432.93%20570.17%20453.88L570.17%20460.32Q570.17%20479.66%20565.58%20493.60Q560.98%20507.53%20547.930%20516.15Q534.88%20524.77%20509.26%20528.32L563.08%20630.80L532.14%20630.80L479.45%20530.58Q476.23%20530.74%20472.76%20530.74Q469.30%20530.74%20465.59%20530.74L323.96%20530.74L323.96%20630.80L293.02%20630.80M323.96%20410.05L323.96%20503.99L460.76%20503.99Q488.31%20503.99%20504.19%20502.14Q520.06%20500.28%20527.55%20495.61Q535.04%20490.94%20537.14%20482.40Q539.23%20473.86%20539.23%20460.32L539.23%20453.88Q539.23%20438.57%20536.33%20429.71Q533.43%20420.84%20524.73%20416.65Q516.03%20412.47%20498.79%20411.26Q481.55%20410.05%20452.70%20410.05M638.97%20630.80L608.04%20630.80L721.47%20383.30L752.41%20383.30%22%20fill%3D%22%230A0A0A%22%2F%3E%3C%2Fsvg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&amp;family=Hanken+Grotesk:wght@400;500;600;700&amp;family=Martian+Mono:wght@400;500;700&amp;family=Unbounded:wght@400;600;700;800&amp;display=swap">
 <style>
-  :root{--void:#050505;--volt:#FFD60A;--chalk:#F2F2EF;--soft:#C2C2C8;--mute:#8B8B93;--rule:#232327;--display:"Unbounded","Arial Black",system-ui,sans-serif;--mono:"Martian Mono",ui-monospace,Menlo,Consolas,monospace}
-  *{box-sizing:border-box}
-  body{margin:0;min-height:100dvh;display:grid;place-items:center;padding:24px;background:var(--void);color:var(--chalk);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
-  .box{display:grid;gap:18px;justify-items:center;max-width:460px}
-  .tile{width:64px;height:64px;display:grid;place-items:center;background:var(--volt);color:var(--void);font-family:var(--display);font-weight:800;font-size:1.5rem;letter-spacing:-.05em;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
-  h1{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(1.5rem,5vw,2.1rem);letter-spacing:-.04em;line-height:1.05}
-  h1 span{color:var(--volt)}
-  p{margin:0;color:var(--soft);font-size:.98rem;line-height:1.55}
-  a.btn{display:inline-flex;align-items:center;gap:9px;min-height:48px;padding:0 22px;background:var(--volt);color:var(--void);font-weight:700;text-decoration:none;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
-  small{font-family:var(--mono);font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+/* R/DEV /NEXO — misma sangre que rmgdev1939.github.io: negro + amarillo volt, papel, chaflanes, etiquetas rdev/… */
+:root{
+  --void:#050505; --char:#0B0B0C; --graphite:#111113; --steel:#1A1A1E;
+  --rule:#232327; --rule-2:#3A3A41; --mute:#8B8B93; --soft:#C2C2C8; --chalk:#F2F2EF; --ink:#050505;
+  --paper:#EEEEEB; --paper-2:#E0E0DC; --paper-rule:#C6C6C0; --paper-mute:#55554F;
+  --live:#3DDC84; --warn:#FF8A80; --volt:#FFD60A; --volt-ink:#0A0A0A;
+  --display:"Unbounded","Arial Black",system-ui,sans-serif;
+  --body:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"Martian Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --hand:"Caveat","Segoe Print","Bradley Hand",cursive;
+  --cut:12px; --gutter:clamp(16px,4vw,32px); --max:1200px; --ease:cubic-bezier(.2,.8,.2,1);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;scroll-padding-top:84px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--void);color:var(--chalk);font-family:var(--body);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:clip}
+img,svg{display:block;max-width:100%}
+a{color:inherit}
+button{font:inherit;color:inherit}
+::selection{background:var(--volt);color:var(--volt-ink)}
+:focus-visible{outline:2px solid var(--volt);outline-offset:3px}
+.light :focus-visible{outline-color:var(--ink)}
+.sr{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip{position:absolute;left:12px;top:-70px;z-index:100;background:var(--volt);color:var(--volt-ink);padding:10px 14px;font-weight:700;text-decoration:none;transition:top .2s}
+.skip:focus{top:12px}
+.grain{position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.wrap{width:100%;max-width:var(--max);margin-inline:auto;padding-inline:var(--gutter)}
+main{overflow-x:clip}
+section{position:relative;padding-block:clamp(72px,10vw,128px)}
+.light{background:var(--paper);color:var(--ink)}
+
+/* type */
+h1,h2,h3,h4{margin:0;font-family:var(--display);letter-spacing:-.03em;line-height:1.05;text-wrap:balance}
+h2{font-size:clamp(1.9rem,6vw,3.6rem);font-weight:800}
+h3{font-size:1.05rem;font-weight:600;letter-spacing:-.015em;line-height:1.2}
+p{margin:0}
+.lead{font-size:clamp(1.02rem,2.3vw,1.16rem);color:var(--soft);max-width:58ch;text-wrap:pretty}
+.light .lead{color:var(--paper-mute)}
+.stroke{color:var(--volt)}
+@supports (-webkit-text-stroke:1px #000){.stroke{color:transparent;-webkit-text-stroke:.034em var(--volt)}}
+.head{display:grid;gap:16px;margin-bottom:clamp(32px,5vw,58px);justify-items:start;max-width:860px}
+.path{display:inline-flex;align-items:center;font-family:var(--mono);font-size:.7rem;letter-spacing:.02em;color:var(--mute);white-space:nowrap}
+.path b{font-weight:500;color:var(--volt)}
+.path::after{content:"";width:.55em;height:1.05em;margin-left:.6ch;background:currentColor;opacity:.55}
+.light .path{color:var(--paper-mute)} .light .path b{color:var(--ink)}
+.label{font-family:var(--mono);font-size:.62rem;font-weight:400;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.light .label{color:var(--paper-mute)}
+
+/* buttons */
+.btn{--bg:var(--volt);--fg:var(--volt-ink);position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:54px;padding:0 26px;border:0;background:var(--bg);color:var(--fg);font-family:var(--display);font-weight:600;font-size:.84rem;letter-spacing:.01em;text-decoration:none;cursor:pointer;white-space:nowrap;
+  clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
+  transition:background .25s,color .25s,transform .25s var(--ease)}
+.btn .arr{display:inline-block;transition:transform .25s var(--ease)}
+.btn:hover .arr{transform:translateX(4px)}
+.btn:focus-visible{outline:none;box-shadow:inset 0 0 0 3px var(--fg)}
+.btn-ghost{--bg:var(--rule-2);--fg:var(--chalk)}
+.btn-ghost::before{content:"";position:absolute;inset:1px;z-index:-1;background:var(--void);
+  clip-path:polygon(calc(var(--cut) - .4px) 0,100% 0,100% calc(100% - var(--cut) + .4px),calc(100% - var(--cut) + .4px) 100%,0 100%,0 calc(var(--cut) - .4px))}
+.btn-ghost:hover,.btn-ghost:focus-visible{--bg:var(--chalk);box-shadow:none}
+.btn-sm{min-height:44px;padding:0 16px;font-size:.72rem;--cut:9px;gap:8px}
+.light .btn{--bg:var(--ink);--fg:var(--paper)}
+.light .btn-ghost{--bg:var(--paper-rule);--fg:var(--ink)}
+.light .btn-ghost::before{background:var(--paper)}
+.light .btn-ghost:hover,.light .btn-ghost:focus-visible{--bg:var(--ink);--fg:var(--paper)}
+
+/* nav */
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:rgba(5,5,5,.82);-webkit-backdrop-filter:blur(16px) saturate(1.2);backdrop-filter:blur(16px) saturate(1.2);border-bottom:1px solid var(--rule)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;gap:14px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--chalk);text-decoration:none;flex:none}
+.brand .brand-tile{height:30px;width:30px}
+.brand .brand-word{height:15px;width:auto}
+.brand-sub{font-family:var(--mono);font-size:.66rem;font-weight:500;letter-spacing:.08em;color:var(--volt);border-left:1px solid var(--rule-2);padding-left:10px;margin-left:2px;white-space:nowrap}
+.nav-links{display:none;align-items:center;gap:clamp(14px,2vw,26px);font-family:var(--mono);font-size:.64rem;letter-spacing:.05em;text-transform:uppercase}
+.nav-links a{text-decoration:none;color:var(--soft);transition:color .2s;white-space:nowrap}
+.nav-links a:hover{color:var(--chalk)}
+.nav-links a.is-out{color:var(--mute)}
+.nav-actions{display:flex;align-items:center;gap:10px}
+.nav-account{display:none;background:none;border:0;padding:8px 4px;font-family:var(--mono);font-size:.64rem;letter-spacing:.05em;text-transform:uppercase;color:var(--soft);cursor:pointer;white-space:nowrap;text-decoration:none}
+.nav-account:hover{color:var(--chalk)}
+.menu-btn{width:44px;height:44px;display:grid;place-content:center;gap:6px;padding:0;background:transparent;border:1px solid var(--rule-2);cursor:pointer}
+.menu-btn span{display:block;width:18px;height:1.5px;background:var(--chalk);transition:transform .3s var(--ease)}
+.menu-btn[aria-expanded="true"] span:first-child{transform:translateY(3.75px) rotate(45deg)}
+.menu-btn[aria-expanded="true"] span:last-child{transform:translateY(-3.75px) rotate(-45deg)}
+@media(max-width:400px){.brand-sub{display:none}}
+@media(max-width:370px){.nav .btn-sm{padding:0 12px}}
+@media(min-width:980px){.nav-links,.nav-account{display:inline-flex}.menu-btn{display:none}}
+.menu{position:fixed;inset:0;z-index:45;background:var(--void);padding:calc(env(safe-area-inset-top,0px) + 88px) var(--gutter) calc(env(safe-area-inset-bottom,0px) + 28px);display:flex;flex-direction:column;justify-content:space-between;gap:28px;overflow-y:auto}
+.menu nav{display:grid}
+.menu nav a{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:14px 0;border-bottom:1px solid var(--rule);font-family:var(--display);font-weight:700;font-size:clamp(1.55rem,7.6vw,2.3rem);letter-spacing:-.03em;text-decoration:none}
+.menu nav a small{font-family:var(--mono);font-size:.6rem;font-weight:400;letter-spacing:.02em;color:var(--mute)}
+.menu-foot{display:grid;gap:12px}
+
+/* hero */
+.hero{padding-block:clamp(44px,6vw,84px) clamp(56px,7vw,96px)}
+.hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.026) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.026) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(ellipse at 72% 34%,#000 0%,transparent 68%);mask-image:radial-gradient(ellipse at 72% 34%,#000 0%,transparent 68%);pointer-events:none}
+.hero-grid{position:relative;display:grid;gap:44px;align-items:center}
+.hero-copy{display:grid;gap:20px;justify-items:start}
+.h1{font-size:clamp(2.45rem,7vw,4.9rem);font-weight:800;letter-spacing:-.038em;line-height:.98}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:4px}
+.checks{list-style:none;display:flex;flex-wrap:wrap;gap:10px 22px;margin:6px 0 0;padding:0;font-family:var(--mono);font-size:.6rem;letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
+.checks li{display:inline-flex;align-items:center;gap:8px}
+.checks li::before{content:"✓";color:var(--volt);font-size:.8em}
+.hero-stage{position:relative;isolation:isolate}
+.hero-stage::before{content:"";position:absolute;inset:-14% -12%;z-index:-1;background:radial-gradient(closest-side,rgba(255,214,10,.17),transparent 72%);pointer-events:none}
+.kai-stage{position:relative;padding:12px;border:1px solid var(--rule-2);background:linear-gradient(180deg,rgba(255,214,10,.06),transparent 42%),var(--char);clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,26px 100%,0 calc(100% - 26px))}
+.kai-frame{position:relative;overflow:hidden;background:#050505;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+.kai-frame img{width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;object-position:50% 24%}
+.stage-top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.stage-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 10px;border:1px solid var(--rule-2);background:rgba(5,5,5,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);font-family:var(--mono);font-size:.55rem;letter-spacing:.09em;text-transform:uppercase;color:var(--soft)}
+.stage-chip .dot{width:6px;height:6px;border-radius:50%;background:var(--volt);box-shadow:0 0 0 3px rgba(255,214,10,.18)}
+.stage-bottom{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:44px 18px 16px;background:linear-gradient(180deg,rgba(5,5,5,0) 0%,rgba(5,5,5,.55) 45%,rgba(5,5,5,.9) 100%)}
+.stage-role{display:block;font-family:var(--mono);font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:var(--volt)}
+.stage-name{display:block;font-family:var(--display);font-weight:800;font-size:clamp(2.6rem,7vw,4rem);letter-spacing:-.045em;line-height:.95}
+.stage-meta{font-family:var(--mono);font-size:.55rem;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);text-align:right;padding-bottom:6px}
+.stage-foot{display:flex;justify-content:space-between;gap:12px;margin-top:12px;font-family:var(--mono);font-size:.56rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+@media(min-width:980px){
+  .hero-grid{grid-template-columns:minmax(0,1.03fr) minmax(0,.97fr);gap:56px}
+  .kai-stage{padding:14px}
+}
+
+/* marquee */
+.marquee{border-block:1px solid var(--rule);background:var(--char);overflow:hidden;padding-block:20px;display:grid;gap:6px}
+.mq{display:flex;width:max-content;animation:mq 52s linear infinite}
+.mq.rev{animation-direction:reverse;animation-duration:60s}
+.mq span{font-family:var(--display);font-weight:800;font-size:clamp(1.2rem,4.2vw,2.3rem);letter-spacing:-.03em;text-transform:uppercase;white-space:nowrap;line-height:1.25}
+.mq span i{font-style:normal;font-weight:400;color:var(--mute);padding-inline:.45em}
+@supports (-webkit-text-stroke:1px #000){.mq.rev span{color:transparent;-webkit-text-stroke:1px var(--soft)}.mq.rev span i{-webkit-text-stroke:0;color:var(--rule-2)}}
+@keyframes mq{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.mq{animation:none}}
+
+/* KAI */
+#kai{border-top:0}
+.kai-grid{display:grid;gap:44px;align-items:center}
+.kai-copy{display:grid;gap:18px;justify-items:start}
+.kai-points{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:18px;width:100%}
+.kai-points li{display:grid;grid-template-columns:auto 1fr;gap:16px;padding-top:16px;border-top:1px solid var(--rule)}
+.kai-points li>span{font-family:var(--mono);font-size:.64rem;letter-spacing:.06em;color:var(--volt);padding-top:5px}
+.kai-points h3{margin-bottom:4px;font-size:1rem}
+.kai-points p{color:var(--soft);font-size:.94rem;line-height:1.55;max-width:48ch}
+.agent-card{position:relative;display:grid;gap:20px;padding:24px;border:1px solid var(--rule-2);background:linear-gradient(180deg,var(--steel) 0%,var(--char) 78%);clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px))}
+.agent-top{display:flex;align-items:center;gap:14px}
+.agent-avatar{width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid var(--volt);background:var(--void);flex:none}
+.agent-id{display:grid;gap:2px;min-width:0}
+.agent-id .label{color:var(--volt);font-size:.56rem;letter-spacing:.1em}
+.agent-id h3{font-size:1.5rem;font-weight:800;letter-spacing:-.03em;line-height:1}
+.agent-id small{font-family:var(--mono);font-size:.56rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.agent-quote{font-family:var(--hand);font-size:clamp(1.7rem,3.2vw,2.1rem);line-height:1.08;color:var(--volt);margin:0;transform:rotate(-1.2deg);transform-origin:left center}
+.agent-facts{display:grid;gap:0;margin:0;border-top:1px solid var(--rule)}
+.agent-facts div{display:flex;justify-content:space-between;gap:16px;padding:11px 0;border-bottom:1px solid var(--rule)}
+.agent-facts dt{font-family:var(--mono);font-size:.56rem;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);padding-top:2px;flex:none}
+.agent-facts dd{margin:0;font-size:.88rem;color:var(--chalk);text-align:right}
+.agent-card .btn{width:100%}
+@media(min-width:980px){.kai-grid{grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:64px}}
+
+/* agentes */
+.kai-aside{display:grid;gap:16px}
+.agent-card--kai{border-color:rgba(255,214,10,.45);background:linear-gradient(180deg,rgba(255,214,10,.07),transparent 45%),var(--char)}
+.agent-card--vex{border-color:var(--rule-2);background:linear-gradient(180deg,var(--steel) 0%,var(--char) 78%)}
+.agent-avatar.is-vex{object-fit:cover;border-color:var(--rule-2)}
+.agent-card--kai .agent-id .label{color:var(--volt)}
+.agent-card--vex .agent-id .label{color:var(--soft)}
+.agent-meters{display:grid;gap:11px;padding-top:16px;border-top:1px solid var(--rule)}
+.ag-meter{display:grid;gap:5px}
+.ag-meter-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-family:var(--mono);font-size:.55rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.ag-meter-head b{color:var(--chalk);font-weight:600;letter-spacing:.03em}
+.ag-meter-track{height:8px;background:var(--void);border:1px solid var(--rule);overflow:hidden}
+.ag-meter-track span{display:block;height:100%;background:linear-gradient(90deg,var(--rule-2),var(--chalk))}
+.agent-card--kai .ag-meter-track span{background:linear-gradient(90deg,rgba(255,214,10,.4),var(--volt))}
+.ag-meter-track span.is-zero{width:5px;background:var(--live)}
+.agent-status{font-family:var(--mono);font-size:.56rem;letter-spacing:.04em;line-height:1.7;color:var(--soft);margin:0}
+.agent-status b{color:var(--volt);font-weight:600}
+
+/* services */
+.svc-grid{display:grid;gap:18px}
+.svc-card{position:relative;display:flex;flex-direction:column;gap:14px;padding:26px 24px 24px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);transition:transform .3s var(--ease);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+.svc-card:hover{transform:translateY(-4px)}
+.svc-top{display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:var(--mono);font-size:.58rem;letter-spacing:.09em;text-transform:uppercase}
+.svc-no{color:var(--paper-mute)}
+.svc-tag{border:1px solid currentColor;padding:4px 8px}
+.svc-name{font-family:var(--display);font-weight:700;font-size:1.2rem;letter-spacing:-.025em;line-height:1.16}
+.svc-desc{color:var(--paper-mute);font-size:.94rem;line-height:1.5}
+.svc-price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:16px;border-top:1px solid var(--paper-rule)}
+.svc-price b{font-family:var(--display);font-weight:800;font-size:clamp(2.3rem,4.6vw,3rem);letter-spacing:-.045em;line-height:1}
+.svc-price span{font-family:var(--mono);font-size:.58rem;letter-spacing:.06em;text-transform:uppercase;color:var(--paper-mute)}
+.svc-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:.9rem}
+.svc-list li{display:grid;grid-template-columns:16px 1fr;gap:8px;line-height:1.45}
+.svc-list li::before{content:"✓";font-size:.78em;line-height:1.85;font-weight:700;color:var(--ink)}
+.svc-btn{margin-top:6px;width:100%}
+.svc-card.dark{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.svc-card.dark .svc-no{color:var(--mute)}
+.svc-card.dark .svc-tag{color:var(--volt)}
+.svc-card.dark .svc-desc{color:var(--soft)}
+.svc-card.dark .svc-price{border-color:var(--rule-2)}
+.svc-card.dark .svc-price b{color:var(--volt)}
+.svc-card.dark .svc-price span{color:var(--soft)}
+.svc-card.dark .svc-list li::before{color:var(--volt)}
+.svc-card.dark .svc-btn{--bg:var(--volt);--fg:var(--volt-ink)}
+.svc-note{margin-top:24px;max-width:74ch;font-size:.86rem;line-height:1.55;color:var(--paper-mute)}
+@media(min-width:880px){.svc-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}}
+
+/* ecosystem */
+#ecosistema{background:var(--void);border-top:1px solid var(--rule)}
+.head-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px}
+.chip-soon{display:inline-flex;align-items:center;padding:6px 10px;border:1px solid var(--volt);color:var(--volt);font-family:var(--mono);font-size:.56rem;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+.eco-grid{display:grid;gap:16px}
+.eco-card{display:grid;gap:10px;align-content:start;padding:24px;border:1px solid var(--rule);background:var(--char);clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,0 100%);transition:border-color .25s,transform .3s var(--ease)}
+.eco-card:hover{border-color:var(--rule-2);transform:translateY(-3px)}
+.eco-no{font-family:var(--mono);font-size:.6rem;letter-spacing:.08em;color:var(--volt)}
+.eco-card h3{font-size:1rem;font-weight:700}
+.eco-card p{color:var(--soft);font-size:.93rem;line-height:1.55}
+.eco-tag{justify-self:start;margin-top:4px;padding:4px 8px;border:1px solid rgba(255,214,10,.5);font-family:var(--mono);font-size:.52rem;letter-spacing:.1em;text-transform:uppercase;color:var(--volt)}
+.eco-foot{margin-top:26px;color:var(--soft);font-size:.95rem}
+.eco-foot a{color:var(--volt);text-decoration:underline;text-underline-offset:4px}
+.eco-foot a:hover{color:var(--chalk)}
+@media(min-width:720px){.eco-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}}
+
+/* projects */
+.proj-grid{display:grid;gap:18px}
+.proj-card{display:flex;flex-direction:column;gap:12px;padding:26px 24px 22px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));transition:transform .3s var(--ease)}
+.proj-card:hover{transform:translateY(-4px)}
+.proj-img{width:100%;aspect-ratio:16/9;object-fit:cover;border:1px solid var(--ink);background:var(--paper-2)}
+.proj-meta a{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.proj-meta a:hover{color:var(--paper-mute)}
+.proj-top{display:flex;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:.56rem;letter-spacing:.09em;text-transform:uppercase}
+.proj-tag{border:1px solid var(--ink);padding:4px 8px}
+.proj-card h3{font-size:1.28rem;font-weight:700}
+.proj-card>p{color:var(--paper-mute);font-size:.95rem;line-height:1.5}
+.proj-card ul{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:7px;font-size:.9rem}
+.proj-card li{display:grid;grid-template-columns:16px 1fr;gap:8px;line-height:1.45}
+.proj-card li::before{content:"→";font-family:var(--mono);font-size:.8em;line-height:1.7;color:var(--ink)}
+.proj-meta{margin-top:auto;padding-top:14px;border-top:1px solid var(--paper-rule);font-family:var(--mono);font-size:.54rem;letter-spacing:.09em;text-transform:uppercase;color:var(--paper-mute)}
+.proj-foot{margin-top:26px}
+.proj-foot a{font-family:var(--display);font-weight:600;font-size:.82rem;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+.proj-foot a:hover{color:var(--paper-mute)}
+@media(min-width:780px){.proj-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}}
+
+/* process */
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:22px}
+.steps li{display:grid;gap:10px;align-content:start;padding-top:18px;border-top:1px solid var(--rule-2)}
+.step-no{font-family:var(--mono);font-size:.64rem;letter-spacing:.08em;color:var(--volt)}
+.steps h3{font-size:1.02rem;font-weight:700}
+.steps p{color:var(--soft);font-size:.93rem;line-height:1.55}
+@media(min-width:600px){.steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 24px}}
+@media(min-width:1040px){.steps{grid-template-columns:repeat(4,minmax(0,1fr));gap:26px}}
+
+/* faq */
+.faq{display:grid}
+.faq details{border-top:1px solid var(--paper-rule)}
+.faq details:last-child{border-bottom:1px solid var(--paper-rule)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:20px;padding:20px 0;font-family:var(--display);font-weight:600;font-size:clamp(.92rem,1.7vw,1.04rem);letter-spacing:-.015em;line-height:1.3}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary .plus{flex:none;width:26px;height:26px;display:grid;place-items:center;border:1px solid var(--ink);font-family:var(--mono);font-size:.82rem;line-height:1;transition:transform .3s var(--ease),background .3s,color .3s}
+.faq details[open] summary .plus{background:var(--ink);color:var(--paper);transform:rotate(45deg)}
+.faq details p{padding:0 0 22px;color:var(--paper-mute);max-width:74ch;font-size:.96rem;line-height:1.6}
+
+/* contact */
+.contact{padding-top:clamp(20px,4vw,40px)}
+.cta-panel{position:relative;overflow:hidden;background:var(--volt);color:var(--ink);padding:clamp(28px,5.5vw,64px);display:grid;gap:18px;justify-items:start;clip-path:polygon(28px 0,100% 0,100% calc(100% - 28px),calc(100% - 28px) 100%,0 100%,0 28px)}
+.cta-panel>*{position:relative;z-index:1}
+.cta-panel::after{content:"R/";position:absolute;right:clamp(6px,2.5vw,30px);bottom:-.22em;z-index:0;font-family:var(--display);font-weight:800;font-size:clamp(7rem,21vw,17rem);letter-spacing:-.07em;line-height:1;color:rgba(5,5,5,.07);pointer-events:none}
+.cta-panel .path{color:rgba(5,5,5,.62)}
+.cta-panel .path b{color:var(--ink)}
+.cta-panel h2{font-size:clamp(2rem,6vw,4rem);max-width:15ch}
+.cta-panel p{color:rgba(5,5,5,.78);max-width:56ch;font-size:clamp(1rem,2.2vw,1.1rem)}
+.cta-panel .btn{--bg:var(--ink);--fg:var(--paper)}
+.cta-panel .btn-ghost{--bg:var(--ink);--fg:var(--ink)}
+.cta-panel .btn-ghost::before{background:var(--volt)}
+.cta-panel .btn-ghost:hover,.cta-panel .btn-ghost:focus-visible{--bg:var(--ink);--fg:var(--paper);box-shadow:none}
+.cta-panel .btn-ghost:hover::before,.cta-panel .btn-ghost:focus-visible::before{background:var(--ink)}
+.cta-panel .btn:focus-visible{outline:none;box-shadow:inset 0 0 0 3px var(--ink)}
+
+/* footer */
+.foot{background:var(--char);border-top:1px solid var(--rule);padding-block:44px 30px}
+.foot-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:18px 28px}
+.foot-brand{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--chalk)}
+.foot-tile{width:30px;height:30px;border-radius:8px;background:var(--volt);color:var(--volt-ink);display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:.68rem;letter-spacing:-.04em}
+.foot-name{font-family:var(--display);font-weight:800;font-size:.95rem;letter-spacing:-.02em}
+.foot-sub{font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;color:var(--volt)}
+.foot-links{display:flex;flex-wrap:wrap;gap:10px 20px;font-family:var(--mono);font-size:.6rem;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.foot-links a{text-decoration:none;color:var(--mute);transition:color .2s}
+.foot-links a:hover{color:var(--chalk)}
+.foot-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;margin-top:26px;padding-top:18px;border-top:1px solid var(--rule);font-size:.8rem;color:var(--mute)}
+
+/* dialogs */
+dialog.dlg{border:0;padding:0;background:transparent;width:min(560px,calc(100vw - 28px));max-width:calc(100vw - 28px);max-height:calc(100dvh - 28px);color:var(--chalk);overflow:visible}
+dialog.dlg::backdrop{background:rgba(5,5,5,.8);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.dlg-card{position:relative;display:grid;gap:14px;padding:clamp(22px,4.4vw,32px);max-height:calc(100dvh - 28px);overflow:auto;background:var(--char);border:1px solid var(--rule-2);clip-path:polygon(0 0,calc(100% - 20px) 0,100% 20px,100% 100%,20px 100%,0 calc(100% - 20px))}
+.dlg-x{position:absolute;top:12px;right:18px;width:36px;height:36px;display:grid;place-items:center;background:transparent;border:1px solid var(--rule-2);color:var(--chalk);font-size:1.15rem;line-height:1;cursor:pointer}
+.dlg-x:hover{background:var(--rule-2)}
+.dlg-name{font-size:clamp(1.3rem,4.6vw,1.7rem);font-weight:800;padding-right:40px}
+.dlg-price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--rule)}
+.dlg-price b{font-family:var(--display);font-weight:800;font-size:2.4rem;letter-spacing:-.045em;line-height:1;color:var(--volt)}
+.dlg-price span{font-family:var(--mono);font-size:.6rem;letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+.dlg-desc{color:var(--soft);font-size:.96rem;line-height:1.55}
+.dlg-list{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:.92rem}
+.dlg-list li{display:grid;grid-template-columns:16px 1fr;gap:8px;line-height:1.45}
+.dlg-list li::before{content:"✓";font-size:.78em;line-height:1.85;font-weight:700;color:var(--volt)}
+.dlg-msg{margin:4px 0 0;padding:12px 14px;background:var(--void);border:1px solid var(--rule);font-family:var(--mono);font-size:.6rem;line-height:1.65;color:var(--soft);white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+.dlg-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+.dlg-note{font-family:var(--mono);font-size:.55rem;letter-spacing:.05em;line-height:1.6;text-transform:uppercase;color:var(--mute)}
+@media(max-width:460px){.dlg-actions .btn{width:100%}}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;background:var(--chalk);color:var(--ink);padding:12px 18px;font-size:.86rem;font-weight:600;line-height:1.35;max-width:calc(100vw - 28px);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+
+/* reveal */
+.js [data-rev]{opacity:0;transform:translateY(18px);transition:opacity .7s var(--ease),transform .7s var(--ease);transition-delay:var(--d,0s)}
+.js [data-rev].in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){
+  .js [data-rev]{opacity:1;transform:none;transition:none}
+  .svc-card:hover,.proj-card:hover,.eco-card:hover{transform:none}
+}
 </style>
 </head>
 <body>
-<main class="box">
-  <div class="tile" aria-hidden="true">R/</div>
-  <small>rdev/redirigiendo</small>
-  <h1>R/DEV ahora vive en <span>/NEXO</span>.</h1>
-  <p>Te estamos llevando al sistema. Si no pasa nada en un segundo, entra con el botón.</p>
-  <a class="btn" href="nexo/">Ir a /NEXO →</a>
+<div class="grain" aria-hidden="true"></div>
+<a class="skip" href="#inicio">Saltar al contenido</a>
+
+<header class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="#inicio" aria-label="R/DEV, ir al inicio de /NEXO"><svg class="brand-tile" aria-hidden="true" focusable="false" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg"><rect width="1024" height="1024" rx="190" fill="#FFD60A"/><path d="M293.02 630.80L293.02 383.30L458.67 383.30Q494.92 383.30 517.08 386.52Q539.23 389.75 550.67 397.64Q562.11 405.54 566.14 419.23Q570.17 432.93 570.17 453.88L570.17 460.32Q570.17 479.66 565.58 493.60Q560.98 507.53 547.930 516.15Q534.88 524.77 509.26 528.32L563.08 630.80L532.14 630.80L479.45 530.58Q476.23 530.74 472.76 530.74Q469.30 530.74 465.59 530.74L323.96 530.74L323.96 630.80L293.02 630.80M323.96 410.05L323.96 503.99L460.76 503.99Q488.31 503.99 504.19 502.14Q520.06 500.28 527.55 495.61Q535.04 490.94 537.14 482.40Q539.23 473.86 539.23 460.32L539.23 453.88Q539.23 438.57 536.33 429.71Q533.43 420.84 524.73 416.65Q516.03 412.47 498.79 411.26Q481.55 410.05 452.70 410.05M638.97 630.80L608.04 630.80L721.47 383.30L752.41 383.30" fill="#0A0A0A"/></svg><svg class="brand-word" aria-hidden="true" focusable="false" viewBox="-2 -2 446 104" xmlns="http://www.w3.org/2000/svg"><defs><clipPath id="rdBandN"><rect x="-80" y="0" width="400" height="100"/></clipPath></defs><g transform="translate(0,0)" clip-path="url(#rdBandN)"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="8" stroke="currentColor" stroke-width="20"><path d="M10,100 V10 H58 L72,24 V42 L58,56 H10"/><path d="M44,56 L72,84 V120"/></g></g><g transform="translate(94,0)" clip-path="url(#rdBandN)"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="8" stroke="var(--volt)" stroke-width="13"><path d="M-9.2,120 L55.2,-20"/></g></g><g transform="translate(162,0)" clip-path="url(#rdBandN)"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="8" stroke="currentColor" stroke-width="20"><path d="M10,10 V90 H54 L72,72 V28 L54,10 Z"/></g></g><g transform="translate(262,0)" clip-path="url(#rdBandN)"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="8" stroke="currentColor" stroke-width="20"><path d="M74,10 H10 V90 H74"/><path d="M10,50 H62"/></g></g><g transform="translate(356,0)" clip-path="url(#rdBandN)"><g fill="none" stroke-linejoin="miter" stroke-miterlimit="8" stroke="currentColor" stroke-width="20"><path d="M10,-20 V30 L36,90 H48 L74,30 V-20"/></g></g></svg></a>
+    <span class="brand-sub" aria-hidden="true">/NEXO</span>
+    <nav class="nav-links" aria-label="Secciones">
+      <a href="#kai">Agentes</a>
+      <a href="#servicios">Servicios</a>
+      <a href="#ecosistema">Ecosistema</a>
+      <a href="#proyectos">Proyectos</a>
+      <a href="#preguntas">Preguntas</a>
+      <a class="is-out" href="app.html#/kai/vex">Hablar con los agentes ↗</a>
+    </nav>
+    <div class="nav-actions">
+      <a class="nav-account" href="app.html">Entrar</a>
+      <a class="btn btn-sm" href="#servicios">Contratar</a>
+      <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menú"><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<div class="menu" id="menu" hidden>
+  <nav aria-label="Menú">
+    <a href="#kai">Agentes <small>VEX gratis · KAI premium</small></a>
+    <a href="#servicios">Servicios <small>rdev/servicios</small></a>
+    <a href="#ecosistema">Ecosistema <small>rdev/ecosistema</small></a>
+    <a href="#proyectos">Proyectos <small>rdev/proyectos</small></a>
+    <a href="#preguntas">Preguntas <small>rdev/preguntas</small></a>
+    <a href="app.html">Mi cuenta <small>entrar a /NEXO ↗</small></a>
+  </nav>
+  <div class="menu-foot">
+    <span class="label">R/DEV /NEXO · @rdev.lab</span>
+    <a class="btn btn-ghost" href="app.html">Entrar o crear cuenta</a>
+    <a class="btn" href="https://ig.me/m/rdev.lab" target="_blank" rel="noopener">Escribir por Instagram <span class="arr">→</span></a>
+  </div>
+</div>
+
+<main id="inicio">
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <span class="path">rdev/<b>nexo</b></span>
+        <h1 class="h1">Tu negocio, con su propio <span class="stroke">agente.</span></h1>
+        <p class="lead">R/DEV /NEXO es el sistema donde tu negocio consigue su web, su marca y un asistente virtual que lo acompaña todos los días. Aquí viven dos agentes: VEX, gratis para preguntas comunes, y KAI, premium, que trabaja bajo las directrices de R/DEV.</p>
+        <div class="hero-actions">
+          <a class="btn" href="#kai">Conocer a los agentes <span class="arr">→</span></a>
+          <a class="btn btn-ghost" href="#servicios">Ver servicios</a>
+        </div>
+        <ul class="checks" aria-label="Servicios y precios">
+          <li data-hero-svc="web">Web $30</li>
+          <li data-hero-svc="brand">Branding $15</li>
+          <li data-hero-svc="assistant">Asistente $5/mes</li>
+        </ul>
+      </div>
+      <div class="hero-stage">
+        <div class="kai-stage">
+          <div class="kai-frame">
+            <img src="assets/kai.jpg" alt="KAI, el primer agente de R/DEV: retrato futurista de cabello plateado y traje negro con líneas amarillas volt" width="1200" height="1200" fetchpriority="high" decoding="async">
+            <div class="stage-top" aria-hidden="true">
+              <span class="stage-chip"><i class="dot"></i>Agente 01</span>
+              <span class="stage-chip">R/DEV /NEXO</span>
+            </div>
+            <div class="stage-bottom">
+              <div>
+                <span class="stage-role">Tu agente</span>
+                <span class="stage-name">KAI</span>
+              </div>
+              <span class="stage-meta" aria-hidden="true">Futurista</span>
+            </div>
+          </div>
+        </div>
+        <div class="stage-foot" aria-hidden="true"><span>[ R/ ]</span><span>KAI · Primer agente de /NEXO</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MARQUEE -->
+  <div class="marquee" aria-hidden="true">
+    <div class="mq"><span id="mqServices">VEX gratis<i>/</i>KAI premium<i>/</i>Web $30<i>/</i>Branding $15<i>/</i>Asistente $5 al mes<i>/</i>R/DEV /NEXO<i>/</i>VEX gratis<i>/</i>KAI premium<i>/</i>Web $30<i>/</i>Branding $15<i>/</i>Asistente $5 al mes<i>/</i>R/DEV /NEXO<i>/</i></span></div>
+    <div class="mq rev"><span>Tu negocio<i>/</i>Tu marca<i>/</i>Tu agente<i>/</i>Tu web<i>/</i>En un solo sistema<i>/</i>Tu negocio<i>/</i>Tu marca<i>/</i>Tu agente<i>/</i>Tu web<i>/</i>En un solo sistema<i>/</i></span></div>
+  </div>
+
+  <!-- AGENTES -->
+  <section id="kai">
+    <div class="wrap kai-grid">
+      <div class="kai-copy" data-rev>
+        <span class="path">rdev/<b>agentes</b></span>
+        <h2>Dos agentes. Uno <span class="stroke">gratis</span>, uno premium.</h2>
+        <p class="lead">En R/DEV /NEXO tienes dos agentes: <b>VEX</b>, gratuito, responde al instante preguntas comunes; y <b>KAI</b>, premium, se activa en tu cuenta con el plan Asistente virtual y trabaja bajo las directrices de R/DEV.</p>
+        <ol class="kai-points">
+          <li>
+            <span>01</span>
+            <div>
+              <h3>VEX responde gratis</h3>
+              <p>Preguntas comunes sobre /NEXO: servicios, precios, pagos, entregas, ideas, feed y tu cuenta. Sin costo y sin activación, todos los días.</p>
+            </div>
+          </li>
+          <li>
+            <span>02</span>
+            <div>
+              <h3>KAI es premium</h3>
+              <p>Se activa en tu cuenta cuando el plan Asistente virtual (<span data-inline-price="assistant">$5</span>/mes) está pagado. Es mensual por mes calendario: vence el día 1 de cada mes y se renueva desde tu cuenta.</p>
+            </div>
+          </li>
+          <li>
+            <span>03</span>
+            <div>
+              <h3>KAI también es usuario</h3>
+              <p>KAI tiene su propio perfil en la comunidad (<b>@kai</b>): publica avances, comparte trabajos y comenta en el feed como un usuario real, siempre bajo control de R/DEV.</p>
+            </div>
+          </li>
+        </ol>
+        <div class="hero-actions">
+          <a class="btn" href="app.html#/kai/vex">Probar VEX gratis <span class="arr">→</span></a>
+          <a class="btn btn-ghost" href="app.html#/agentes">Ver agentes y servicios</a>
+        </div>
+      </div>
+      <div class="kai-aside" data-rev style="--d:.1s">
+        <aside class="agent-card agent-card--kai" aria-label="Ficha de KAI">
+          <div class="agent-top">
+            <img class="agent-avatar" src="assets/kai-avatar.jpg" alt="" width="72" height="72" loading="lazy" decoding="async">
+            <div class="agent-id">
+              <span class="label">Agente 01 · Premium</span>
+              <h3>KAI</h3>
+              <small>Plan Asistente · <span data-inline-price="assistant">$5</span>/mes</small>
+            </div>
+          </div>
+          <div class="agent-meters">
+            <div class="ag-meter"><div class="ag-meter-head"><span>Inteligencia</span><b>Alta</b></div><div class="ag-meter-track"><span style="width:92%"></span></div></div>
+            <div class="ag-meter"><div class="ag-meter-head"><span>Rapidez al responder</span><b>Buena</b></div><div class="ag-meter-track"><span style="width:74%"></span></div></div>
+            <div class="ag-meter"><div class="ag-meter-head"><span>Costo mensual</span><b id="kaiPlanPrice">$5/mes</b></div><div class="ag-meter-track"><span style="width:100%"></span></div></div>
+          </div>
+          <p class="agent-status">Disponible en tu cuenta con el plan Asistente pagado. <b>Vence el día 1 de cada mes.</b></p>
+          <a class="btn btn-ghost btn-sm" href="app.html#/agentes">Activar KAI en mi cuenta <span class="arr">→</span></a>
+        </aside>
+        <aside class="agent-card agent-card--vex" aria-label="Ficha de VEX">
+          <div class="agent-top">
+            <img class="agent-avatar is-vex" src="assets/vex.svg" alt="" width="72" height="72" loading="lazy" decoding="async">
+            <div class="agent-id">
+              <span class="label">Agente 02 · Gratis</span>
+              <h3>VEX</h3>
+              <small>Preguntas comunes</small>
+            </div>
+          </div>
+          <div class="agent-meters">
+            <div class="ag-meter"><div class="ag-meter-head"><span>Inteligencia</span><b>Básica</b></div><div class="ag-meter-track"><span style="width:38%"></span></div></div>
+            <div class="ag-meter"><div class="ag-meter-head"><span>Rapidez al responder</span><b>Inmediata</b></div><div class="ag-meter-track"><span style="width:100%"></span></div></div>
+            <div class="ag-meter"><div class="ag-meter-head"><span>Costo mensual</span><b>Gratis</b></div><div class="ag-meter-track"><span class="is-zero"></span></div></div>
+          </div>
+          <p class="agent-status"><b>Disponible siempre.</b> Sin costo y sin activación. No da atención personalizada.</p>
+          <a class="btn btn-ghost btn-sm" href="app.html#/kai/vex">Hablar con VEX gratis <span class="arr">→</span></a>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- SERVICIOS -->
+  <section class="light" id="servicios">
+    <div class="wrap">
+      <div class="head" data-rev>
+        <span class="path">rdev/<b>servicios</b></span>
+        <h2>Tres módulos para empezar.</h2>
+        <p class="lead">Elige el módulo que tu negocio necesita hoy. KAI te ayuda a decidir y arma tu solicitud.</p>
+      </div>
+      <div class="svc-grid">
+        <article class="svc-card" data-rev style="--d:.04s">
+          <div class="svc-top"><span class="svc-no">01</span><span class="svc-tag">Web</span></div>
+          <h3 class="svc-name">Creación de una web</h3>
+          <p class="svc-desc">Tu página web profesional, lista para que tus clientes te encuentren y te escriban.</p>
+          <div class="svc-price"><b data-svc-price="web">$30</b><span data-svc-meta="web">USD · pago único</span></div>
+          <ul class="svc-list">
+            <li>Diseño con tu marca</li>
+            <li>Versión para teléfono y escritorio</li>
+            <li>Publicada en internet, lista para compartir</li>
+          </ul>
+          <button class="btn svc-btn" type="button" data-hire="web">Contratar <span class="arr">→</span></button>
+        </article>
+        <article class="svc-card" data-rev style="--d:.1s">
+          <div class="svc-top"><span class="svc-no">02</span><span class="svc-tag">Branding</span></div>
+          <h3 class="svc-name">Manual de marca + branding completo</h3>
+          <p class="svc-desc">Todo lo que tu negocio necesita para verse profesional y coherente en todos lados.</p>
+          <div class="svc-price"><b data-svc-price="brand">$15</b><span data-svc-meta="brand">USD · pago único</span></div>
+          <ul class="svc-list">
+            <li>Manual de marca completo</li>
+            <li>Logo, colores y tipografías</li>
+            <li>Guía para usar tu marca en redes y web</li>
+          </ul>
+          <button class="btn svc-btn" type="button" data-hire="brand">Contratar <span class="arr">→</span></button>
+        </article>
+        <article class="svc-card dark" data-rev style="--d:.16s">
+          <div class="svc-top"><span class="svc-no">03</span><span class="svc-tag">Asistente</span></div>
+          <h3 class="svc-name">Asistente virtual</h3>
+          <p class="svc-desc">KAI edita tu página web y te ayuda con cualquier edición o consejo, todos los meses.</p>
+          <div class="svc-price"><b data-svc-price="assistant">$5</b><span data-svc-meta="assistant">USD · al mes</span></div>
+          <ul class="svc-list">
+            <li>KAI edita tu página web</li>
+            <li>Consejos para mejorar tu web</li>
+            <li>Acompañamiento mes a mes</li>
+          </ul>
+          <button class="btn svc-btn" type="button" data-hire="assistant">Contratar <span class="arr">→</span></button>
+        </article>
+      </div>
+      <p class="svc-note" data-rev>Precios en dólares (USD). Crea tu cuenta gratis en /NEXO y activa tu solicitud desde ahí: queda registrada y verás tu pago confirmado y tu entrega en “Mis contrataciones”. R/DEV te escribe por Instagram (@rdev.lab) para coordinar el pago y el arranque. Por ahora no hay cobro en línea.</p>
+    </div>
+  </section>
+
+  <!-- ECOSISTEMA -->
+  <section id="ecosistema">
+    <div class="wrap">
+      <div class="head" data-rev>
+        <span class="path">rdev/<b>ecosistema</b></span>
+        <div class="head-row">
+          <h2>Tu sistema ya está en línea.</h2>
+          <span class="chip-soon">Activo ahora</span>
+        </div>
+        <p class="lead">Tu cuenta en /NEXO es tu nodo de acceso. Entra con usuario y clave y usa el sistema completo:</p>
+      </div>
+      <div class="eco-grid">
+        <article class="eco-card" data-rev style="--d:.03s">
+          <span class="eco-no">01</span>
+          <h3>Tu cuenta y tu panel</h3>
+          <p>Crea tu perfil, entra a tu panel de control y ten a mano tus contrataciones, tu agente y tu actividad.</p>
+          <span class="eco-tag">Activo</span>
+        </article>
+        <article class="eco-card" data-rev style="--d:.06s">
+          <span class="eco-no">02</span>
+          <h3>Habla con VEX o KAI</h3>
+          <p>VEX responde gratis las preguntas comunes. KAI es premium y se activa con el plan Asistente. R/DEV también puede responderte por ahí.</p>
+          <span class="eco-tag">Activo</span>
+        </article>
+        <article class="eco-card" data-rev style="--d:.09s">
+          <span class="eco-no">03</span>
+          <h3>Feed y comunidad</h3>
+          <p>Publica lo que pasa en tu negocio, explora lo que hacen otros y sigue a quienes te interesan para armar tu feed.</p>
+          <span class="eco-tag">Activo</span>
+        </article>
+        <article class="eco-card" data-rev style="--d:.12s">
+          <span class="eco-no">04</span>
+          <h3>Ideas en el tablero</h3>
+          <p>Anota tus ideas y sigue su estado: nueva, revisando, aprobada, en marcha, lista o archivada. R/DEV te deja notas.</p>
+          <span class="eco-tag">Activo</span>
+        </article>
+        <article class="eco-card" data-rev style="--d:.15s">
+          <span class="eco-no">05</span>
+          <h3>Trabajos en producción</h3>
+          <p>Mira proyectos reales que R/DEV ya puso en línea. Los publicados también se muestran en esta web.</p>
+          <span class="eco-tag">Activo</span>
+        </article>
+        <article class="eco-card" data-rev style="--d:.18s">
+          <span class="eco-no">06</span>
+          <h3>Pago y entrega a la vista</h3>
+          <p>Activa tu web, tu marca o tu asistente virtual y sigue el pago y la entrega desde “Mis contrataciones”.</p>
+          <span class="eco-tag">Activo</span>
+        </article>
+      </div>
+      <p class="eco-foot" data-rev>¿Listo para entrar? <a href="app.html">Crea tu cuenta gratis en /NEXO →</a></p>
+    </div>
+  </section>
+
+  <!-- PROYECTOS -->
+  <section class="light" id="proyectos">
+    <div class="wrap">
+      <div class="head" data-rev>
+        <span class="path">rdev/<b>proyectos</b></span>
+        <h2>Proyectos reales, en producción.</h2>
+        <p class="lead">Una muestra del trabajo de R/DEV: sistemas funcionando hoy. Por privacidad no publico los nombres de los clientes.</p>
+      </div>
+      <div class="proj-grid" id="projGrid">
+        <article class="proj-card" data-rev style="--d:.04s">
+          <div class="proj-top"><span class="proj-tag">Web</span></div>
+          <h3>Compraventa de autos</h3>
+          <p>Web con catálogo de 52 autos, simulador de crédito y botón de contacto directo desde la página.</p>
+          <ul>
+            <li>Catálogo con fotos y precios</li>
+            <li>Simulador de cuota de crédito</li>
+            <li>Contacto directo desde la página</li>
+          </ul>
+          <span class="proj-meta">Proyecto real · R/DEV</span>
+        </article>
+        <article class="proj-card" data-rev style="--d:.1s">
+          <div class="proj-top"><span class="proj-tag">Plataforma</span></div>
+          <h3>Envíos internacionales</h3>
+          <p>Plataforma para un servicio de casilleros, con registro de clientes, panel de administración y seguimiento de paquetes.</p>
+          <ul>
+            <li>Registro e inicio de sesión para clientes</li>
+            <li>Panel de administración para el negocio</li>
+            <li>Datos privados visibles solo para clientes registrados</li>
+          </ul>
+          <span class="proj-meta">Proyecto real · R/DEV</span>
+        </article>
+      </div>
+      <p class="proj-foot" data-rev><a href="app.html#/trabajos">Ver el portafolio completo en /NEXO <span aria-hidden="true">→</span></a></p>
+    </div>
+  </section>
+
+  <!-- PROCESO -->
+  <section id="proceso">
+    <div class="wrap">
+      <div class="head" data-rev>
+        <span class="path">rdev/<b>proceso</b></span>
+        <h2>Del primer clic a tu sistema en línea.</h2>
+      </div>
+      <ol class="steps">
+        <li data-rev style="--d:.03s">
+          <span class="step-no">01</span>
+          <h3>Elige tu módulo</h3>
+          <p>Mira los tres servicios y toca “Contratar” en el que quieras. Si tienes dudas, pregúntale a VEX (gratis) o a KAI (premium), o escríbeme por Instagram.</p>
+        </li>
+        <li data-rev style="--d:.07s">
+          <span class="step-no">02</span>
+          <h3>Activa tu solicitud</h3>
+          <p>Entra a /NEXO con tu usuario y clave, elige el servicio y envía tu solicitud: queda registrada al instante. R/DEV te escribe por Instagram para coordinar el pago y el arranque.</p>
+        </li>
+        <li data-rev style="--d:.11s">
+          <span class="step-no">03</span>
+          <h3>R/DEV lo construye contigo</h3>
+          <p>Te muestro avances y ajustamos hasta que quede como lo imaginas. Sin tecnicismos.</p>
+        </li>
+        <li data-rev style="--d:.15s">
+          <span class="step-no">04</span>
+          <h3>Recibe tu entrega y sigue con KAI</h3>
+          <p>Cuando esté listo, verás tu entrega y el estado de tu pago en “Mis contrataciones”. Si contratas el Asistente virtual, KAI edita tu web y te da consejos cada mes; el plan vence el día 1 y se renueva desde tu cuenta.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- PREGUNTAS -->
+  <section class="light" id="preguntas">
+    <div class="wrap">
+      <div class="head" data-rev>
+        <span class="path">rdev/<b>preguntas</b></span>
+        <h2>Preguntas frecuentes.</h2>
+      </div>
+      <div class="faq" data-rev>
+        <details open>
+          <summary>¿Qué es R/DEV /NEXO? <span class="plus" aria-hidden="true">+</span></summary>
+          <p>Es la casa digital de R/DEV: un sistema donde tu negocio consigue su web, su marca y un asistente virtual, con dos agentes: VEX (gratis) y KAI (premium). Aquí entras a tu cuenta, contratas, sigues tus pagos y entregas, publicas ideas y ves trabajos reales.</p>
+        </details>
+        <details>
+          <summary>¿Quién es KAI? <span class="plus" aria-hidden="true">+</span></summary>
+          <p>KAI es el agente encargado de /NEXO. Es premium: se activa en tu cuenta con el plan Asistente virtual ($5/mes), es mensual por mes calendario y vence el día 1 de cada mes. Te orienta, arma tu solicitud, edita tu web y te da consejos. También tiene su propio perfil en la comunidad (@kai), donde publica y comenta bajo control de R/DEV. Solo responde a las directrices de R/DEV.</p>
+        </details>
+        <details>
+          <summary>¿Qué es VEX? <span class="plus" aria-hidden="true">+</span></summary>
+          <p>VEX es el agente gratuito de /NEXO. Responde al instante preguntas comunes sobre servicios, precios, pagos, entregas, ideas, feed y tu cuenta. No tiene costo ni requiere activación; para atención personalizada está KAI con el plan Asistente.</p>
+        </details>
+        <details>
+          <summary>¿Quién controla a KAI? <span class="plus" aria-hidden="true">+</span></summary>
+          <p>Solo la dirección de R/DEV. KAI es el agente encargado del proyecto y actúa únicamente bajo sus órdenes; tú puedes hablarle y contratar servicios desde tu cuenta, nada más.</p>
+        </details>
+        <details>
+          <summary>¿Cuánto cuestan los servicios? <span class="plus" aria-hidden="true">+</span></summary>
+          <p id="faqPrices">Creación de una web: $30. Manual de marca + branding completo: $15. Asistente virtual: $5 al mes. Los precios son en dólares (USD).</p>
+        </details>
+        <details>
+          <summary>¿Ya puedo crear mi cuenta? <span class="plus" aria-hidden="true">+</span></summary>
+          <p>Sí. Entra a <a href="app.html">tu cuenta en /NEXO</a> y crea una gratis con un usuario y una clave, sin correo ni tarjeta. Ya puedes tener tu perfil, publicar en el feed, seguir personas, explorar, hablar con VEX o KAI, registrar ideas, ver trabajos y seguir tus contrataciones.</p>
+        </details>
+        <details>
+          <summary>¿Cómo contrato? <span class="plus" aria-hidden="true">+</span></summary>
+          <p>Entra a tu cuenta, ve a “Agentes y servicios” y toca “Contratar” en el módulo que quieras. Tu solicitud queda registrada y R/DEV te escribe por Instagram (@rdev.lab) para coordinar el pago y los siguientes pasos. También puedes preguntarle a VEX o a KAI desde el chat.</p>
+        </details>
+        <details>
+          <summary>¿Cómo veo mi pago y mi entrega? <span class="plus" aria-hidden="true">+</span></summary>
+          <p>En “Mis contrataciones” ves el estado de tu servicio, si tu pago está confirmado y —cuando esté listo— el enlace y la nota de entrega. Por ahora el pago se coordina con R/DEV por Instagram; no hay cobro en línea.</p>
+        </details>
+        <details>
+          <summary>¿Quién está detrás? <span class="plus" aria-hidden="true">+</span></summary>
+          <p>R/DEV, Rafael Morín. Diseño y creo páginas web, tiendas online y apps a la medida para negocios, combinando diseño, estrategia e inteligencia artificial. Me encuentras en Instagram como @rdev.lab.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACTO -->
+  <section id="contacto" class="contact">
+    <div class="wrap">
+      <div class="cta-panel" data-rev>
+        <span class="path">rdev/<b>contacto</b></span>
+        <h2>¿Activamos el siguiente nivel de tu negocio?</h2>
+        <p>Cuéntame qué necesitas y te respondo con los siguientes pasos. La asesoría inicial es gratis y sin compromiso.</p>
+        <div class="hero-actions">
+          <a class="btn" href="https://ig.me/m/rdev.lab" target="_blank" rel="noopener">Escribir a @rdev.lab <span class="arr">→</span></a>
+          <a class="btn btn-ghost" href="app.html">Entrar a /NEXO</a>
+        </div>
+      </div>
+    </div>
+  </section>
 </main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-top">
+      <a class="foot-brand" href="#inicio" aria-label="R/DEV /NEXO, ir al inicio">
+        <span class="foot-tile" aria-hidden="true">R/</span>
+        <span class="foot-name">R/DEV</span>
+        <span class="foot-sub">/NEXO</span>
+      </a>
+      <nav class="foot-links" aria-label="Pie de página">
+        <a href="#kai">Agentes</a>
+        <a href="#servicios">Servicios</a>
+        <a href="#ecosistema">Ecosistema</a>
+        <a href="#proyectos">Proyectos</a>
+        <a href="#preguntas">Preguntas</a>
+        <a href="app.html">Mi cuenta</a>
+        <a href="https://www.instagram.com/rdev.lab/" target="_blank" rel="noopener">Instagram</a>
+      </nav>
+    </div>
+    <div class="foot-row">
+      <span>R/DEV · Rafael Morín · Sistemas digitales para negocios · Venezuela</span>
+      <span>© <span id="year">2026</span> · Hecho por Rafael Morín</span>
+    </div>
+  </div>
+</footer>
+
+<!-- CONTRATAR -->
+<dialog class="dlg" id="hireDlg" aria-labelledby="hireName">
+  <div class="dlg-card">
+    <button class="dlg-x" type="button" data-close aria-label="Cerrar">×</button>
+    <span class="path">rdev/<b id="hireSlug">contratar</b></span>
+    <h3 class="dlg-name" id="hireName">—</h3>
+    <div class="dlg-price"><b id="hirePrice">—</b><span id="hireMeta">—</span></div>
+    <p class="dlg-desc" id="hireDesc"></p>
+    <ul class="dlg-list" id="hireList"></ul>
+    <pre class="dlg-msg" id="hireMsg" tabindex="0" aria-label="Resumen de la solicitud"></pre>
+    <div class="dlg-actions">
+      <a class="btn" id="hireGo" href="app.html?servicio=web">Contratar desde mi cuenta <span class="arr">→</span></a>
+      <button class="btn btn-ghost" type="button" id="hireSend">Prefiero por Instagram</button>
+    </div>
+    <p class="dlg-note">Entras a /NEXO, creas tu cuenta gratis (solo usuario y clave) y envías la solicitud. Queda registrada en tu panel: ahí mismo ves tu pago y tu entrega cuando estén listos. El pago se coordina con R/DEV por Instagram: por ahora no hay cobro en línea.</p>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="config.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+  /* año */
+  const year = $('#year');
+  if (year) year.textContent = new Date().getFullYear();
+
+  /* menú móvil */
+  const menuBtn = $('#menuBtn');
+  const menu = $('#menu');
+  const setMenu = (open) => {
+    menu.hidden = !open;
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+    document.body.style.overflow = open ? 'hidden' : '';
+  };
+  menuBtn.addEventListener('click', () => setMenu(menu.hidden));
+  $$('#menu a').forEach(a => a.addEventListener('click', () => setMenu(false)));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) setMenu(false); });
+  addEventListener('resize', () => { if (innerWidth >= 980 && !menu.hidden) setMenu(false); });
+
+  /* servicios (los precios se hidratan desde Supabase; estos son el respaldo) */
+  const SVC = {
+    web: {
+      slug: 'contratar/web', label: 'Web',
+      name: 'Creación de una web',
+      priceNum: 30, period: 'pago único',
+      desc: 'Tu página web profesional, lista para que tus clientes te encuentren y te escriban.',
+      items: ['Diseño con tu marca', 'Versión para teléfono y escritorio', 'Publicada en internet, lista para compartir']
+    },
+    brand: {
+      slug: 'contratar/branding', label: 'Branding',
+      name: 'Manual de marca + branding completo',
+      priceNum: 15, period: 'pago único',
+      desc: 'Todo lo que tu negocio necesita para verse profesional y coherente en todos lados.',
+      items: ['Manual de marca completo', 'Logo, colores y tipografías', 'Guía para usar tu marca en redes y web']
+    },
+    assistant: {
+      slug: 'contratar/asistente', label: 'Asistente',
+      name: 'Asistente virtual',
+      priceNum: 5, period: 'al mes',
+      desc: 'KAI edita tu página web y te ayuda con cualquier edición o consejo, todos los meses.',
+      items: ['KAI edita tu página web', 'Consejos para mejorar tu web', 'Acompañamiento mes a mes']
+    }
+  };
+  const KEYS = ['web', 'brand', 'assistant'];
+  const DB = {};
+  const money = (n) => {
+    const num = Number(n) || 0;
+    return '$' + (Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, ''));
+  };
+  const priceOf = (k) => DB[k] ? money(DB[k].price_usd) : money(SVC[k].priceNum);
+  const periodOf = (k) => (DB[k] && DB[k].period) ? DB[k].period : SVC[k].period;
+  const perMonth = (k) => /mes/i.test(periodOf(k));
+  const metaOf = (k) => 'USD · ' + periodOf(k);
+  const messageOf = (k) => `Hola R/DEV, vengo de R/DEV /NEXO y quiero contratar: ${SVC[k].name} (${priceOf(k)} USD${perMonth(k) ? ' al mes' : ''}). ¿Me cuentas los siguientes pasos?`;
+
+  function applyServices() {
+    KEYS.forEach(k => {
+      $$(`[data-svc-price="${k}"]`).forEach(el => { el.textContent = priceOf(k); });
+      $$(`[data-svc-meta="${k}"]`).forEach(el => { el.textContent = metaOf(k); });
+      $$(`[data-inline-price="${k}"]`).forEach(el => { el.textContent = priceOf(k); });
+      $$(`[data-hero-svc="${k}"]`).forEach(el => { el.textContent = `${SVC[k].label} ${priceOf(k)}${k === 'assistant' ? '/mes' : ''}`; });
+    });
+    const kai = $('#kaiPrices');
+    if (kai) kai.innerHTML = `Web ${priceOf('web')} · Branding ${priceOf('brand')}<br>Asistente ${priceOf('assistant')}${perMonth('assistant') ? '/mes' : ' ' + periodOf('assistant')}`;
+    const kaiPlan = $('#kaiPlanPrice');
+    if (kaiPlan) kaiPlan.textContent = `${priceOf('assistant')}${perMonth('assistant') ? '/mes' : ''}`;
+    const faq = $('#faqPrices');
+    if (faq) faq.textContent = `Creación de una web: ${priceOf('web')}. Manual de marca + branding completo: ${priceOf('brand')}. Asistente virtual: ${priceOf('assistant')} ${perMonth('assistant') ? 'al mes' : periodOf('assistant')}. Los precios son en dólares (USD).`;
+    const mq = $('#mqServices');
+    if (mq) {
+      const seq = ['VEX gratis', 'KAI premium', `Web ${priceOf('web')}`, `Branding ${priceOf('brand')}`, `Asistente ${priceOf('assistant')} ${perMonth('assistant') ? 'al mes' : periodOf('assistant')}`, 'R/DEV /NEXO'];
+      mq.innerHTML = seq.concat(seq).map(t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;')).join('<i>/</i>') + '<i>/</i>';
+    }
+    const go = $('#hireGo');
+    if (go && current) go.href = `app.html?servicio=${current}`;
+    const msg = $('#hireMsg');
+    if (msg && current) msg.textContent = messageOf(current);
+  }
+
+  async function hydrateServices() {
+    const cfg = window.NEXO_CONFIG || {};
+    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return;
+    try {
+      const r = await fetch(cfg.SUPABASE_URL + '/rest/v1/services?select=code,price_usd,period&order=sort.asc', {
+        headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + cfg.SUPABASE_ANON_KEY }
+      });
+      if (!r.ok) return;
+      const rows = await r.json();
+      if (Array.isArray(rows)) rows.forEach(s => { if (s && SVC[s.code]) DB[s.code] = s; });
+      applyServices();
+    } catch (e) {}
+  }
+
+  const hireDlg = $('#hireDlg');
+  let current = null;
+
+  const openHire = (key) => {
+    const s = SVC[key];
+    if (!s) return;
+    current = key;
+    $('#hireSlug').textContent = s.slug;
+    $('#hireName').textContent = s.name;
+    $('#hirePrice').textContent = priceOf(key);
+    $('#hireMeta').textContent = metaOf(key);
+    $('#hireDesc').textContent = s.desc;
+    const list = $('#hireList');
+    list.replaceChildren(...s.items.map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
+    $('#hireMsg').textContent = messageOf(key);
+    $('#hireGo').href = `app.html?servicio=${key}`;
+    if (typeof hireDlg.showModal === 'function') hireDlg.showModal(); else hireDlg.setAttribute('open', '');
+  };
+
+  $$('[data-hire]').forEach(b => b.addEventListener('click', () => openHire(b.dataset.hire)));
+  $$('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+  $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+
+  /* toast */
+  const toastEl = $('#toast');
+  let toastTimer = 0;
+  const toast = (text) => {
+    toastEl.textContent = text;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 3800);
+  };
+
+  /* enviar solicitud */
+  $('#hireSend').addEventListener('click', async () => {
+    if (!current) return;
+    const msg = messageOf(current);
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(msg);
+      copied = true;
+    } catch (e) {
+      try {
+        const r = document.createRange();
+        r.selectNodeContents($('#hireMsg'));
+        const sel = getSelection();
+        sel.removeAllRanges();
+        sel.addRange(r);
+      } catch (e2) {}
+    }
+    window.open('https://ig.me/m/rdev.lab', '_blank', 'noopener');
+    toast(copied ? 'Resumen copiado. Pégalo en el chat de Instagram y envíalo.' : 'Abre el chat de Instagram y copia el resumen de la ventana.');
+  });
+
+  /* trabajos publicados en vivo desde Supabase (respaldo: las tarjetas del HTML) */
+  const escHtml = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safeHref = (u) => {
+    const s = String(u || '').trim();
+    if (!s) return '';
+    try {
+      const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(s) ? s : 'https://' + s);
+      return (url.protocol === 'http:' || url.protocol === 'https:') ? url.href : '';
+    } catch (e) { return ''; }
+  };
+  async function hydrateWorks() {
+    const cfg = window.NEXO_CONFIG || {};
+    const grid = $('#projGrid');
+    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || !grid) return;
+    try {
+      const r = await fetch(cfg.SUPABASE_URL + '/rest/v1/works?select=title,category,description,url,image_url&published=eq.true&order=sort.asc,created_at.desc', {
+        headers: { apikey: cfg.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + cfg.SUPABASE_ANON_KEY }
+      });
+      if (!r.ok) return;
+      const rows = await r.json();
+      if (!Array.isArray(rows) || !rows.length) return;
+      grid.innerHTML = rows.map((w, i) => {
+        const img = /^https?:\/\//i.test(w.image_url || '') ? `<img class="proj-img" src="${escHtml(w.image_url)}" alt="${escHtml(w.title)}" loading="lazy" decoding="async">` : '';
+        const url = safeHref(w.url);
+        const meta = (url ? `<a href="${escHtml(url)}" target="_blank" rel="noopener">Ver proyecto ↗</a> · ` : '') + 'Proyecto real · R/DEV';
+        return `<article class="proj-card in" style="--d:${(0.04 + i * 0.05).toFixed(2)}s">${img}
+          <div class="proj-top"><span class="proj-tag">${escHtml(w.category || 'Proyecto')}</span></div>
+          <h3>${escHtml(w.title)}</h3>
+          ${w.description ? `<p>${escHtml(w.description)}</p>` : ''}
+          <span class="proj-meta">${meta}</span>
+        </article>`;
+      }).join('');
+    } catch (e) {}
+  }
+
+  /* precios y trabajos en vivo desde Supabase */
+  hydrateServices();
+  hydrateWorks();
+
+  /* reveal */
+  const els = $$('[data-rev]');
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(en => {
+        if (en.isIntersecting) {
+          en.target.classList.add('in');
+          io.unobserve(en.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -5% 0px' });
+    els.forEach(el => io.observe(el));
+  } else {
+    els.forEach(el => el.classList.add('in'));
+  }
+})();
+</script>
 </body>
 </html>
